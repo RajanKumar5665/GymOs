@@ -1,0 +1,164 @@
+.gym-rail,
+.gym-login {
+  background: #151a17;
+  color: white;
+}
+.gym-login {
+  background: radial-gradient(ellipse at top right, #37462b, transparent 60%), #151a17;
+  color: #172019;
+}
+.gym-rail > div {
+  border-color: #ffffff20;
+}
+.gym-rail > div p {
+  color: #acb9ae;
+}
+.gym-rail > div p:first-child {
+  color: white;
+}
+.gym-rail > div svg {
+  color: #bef264;
+}
+.gym-rail nav a {
+  color: #d6ddd7;
+  min-height: 38px;
+}
+.gym-rail nav a:hover {
+  background: #2a332b;
+}
+.gym-rail nav a[aria-current='page'] {
+  background: #c5f36b;
+  color: #182313;
+  font-weight: 700;
+}
+.floor-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: clamp(20px, 3vw, 34px);
+  background: radial-gradient(ellipse at 90% 50%, #455137, transparent 53%), #171c19;
+  color: white;
+}
+.floor-hero a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid #ffffff52;
+  border-radius: 11px;
+  font-weight: 650;
+  font-size: 14px;
+  background: #222922;
+}
+.floor-hero .floor-primary {
+  background: #c5f36b;
+  color: #182313;
+  border-color: transparent;
+}
+.floor-hero a:hover {
+  filter: brightness(1.14);
+}
+.floor-metric {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 19px;
+  border: 1px solid #dfe4db;
+  border-radius: 16px;
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+.gym-rail > div:last-child {
+  color: #d6ddd7;
+}
+.gym-rail nav {
+  scrollbar-color: #566258 #151a17;
+  scrollbar-width: thin;
+}
+
+.floor-hero::before,
+.gym-login::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #090e0cdf, transparent 85%),
+    url('./strength.jpg') center 56% / cover;
+  pointer-events: none;
+}
+.gym-login {
+  position: relative;
+  isolation: isolate;
+}
+.gym-login::before {
+  z-index: -1;
+  filter: brightness(0.55);
+}
+.network-hero::before {
+  background-position: center 67%;
+}
+.floor-metric {
+  box-shadow: 0 2px 4px #19201005;
+}
+.floor-hero a:focus-visible,
+.gym-rail a:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .floor-hero::before {
+    animation: enter-gym 0.65s ease-out;
+  }
+  @keyframes enter-gym {
+    from {
+      transform: scale(1.04);
+      opacity: 0.4;
+    }
+  }
+  .floor-metric,
+  .floor-hero a {
+    transition:
+      transform 0.2s,
+      box-shadow 0.2s;
+  }
+  a.floor-metric:hover,
+  .floor-hero a:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 16px #152f1712;
+  }
+}
+@media (max-width: 1023px) {
+  .vendor-rail {
+    position: relative;
+    padding-bottom: 10px;
+  }
+  .vendor-rail nav {
+    flex-wrap: wrap;
+    white-space: nowrap;
+  }
+  .vendor-rail nav a {
+    font-size: 13px;
+    padding: 8px 9px;
+  }
+  .vendor-rail .vendor-user {
+    position: absolute;
+    right: 16px;
+    top: 12px;
+    padding: 0;
+    border: 0;
+    margin: 0;
+  }
+  .vendor-user p {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .floor-hero::before {
+    background-position: 60% center;
+    opacity: 0.8;
+  }
+  .floor-metric {
+    padding: 14px;
+  }
+}

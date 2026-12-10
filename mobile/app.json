@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "GymOS",
+    "slug": "gymos",
+    "scheme": "gymos",
+    "version": "0.1.0",
+    "web": { "bundler": "metro", "output": "single" },
+    "experiments": { "baseUrl": "/member-app" },
+    "orientation": "portrait",
+    "android": { "package": "in.gymos.member" },
+    "ios": { "bundleIdentifier": "in.gymos.member" },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow GymOS to take attendance selfies and scan gym QR codes.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        { "locationWhenInUsePermission": "Allow GymOS to confirm that you are at the gym when you check in or out." }
+      ],
+      "expo-secure-store"
+    ]
+  }
+}

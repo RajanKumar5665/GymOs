@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.expo/
+mobile/ios/
+mobile/android/
+coverage/
+.DS_Store
+.local-postgres/
+.npm-build-cache/
+.npm-logs/

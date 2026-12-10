@@ -1,0 +1,61 @@
+{
+  "name": "@gymos/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "start": "node --env-file=.env dist/server.js",
+    "worker": "tsx --env-file=.env src/worker.ts",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "db:setup": "tsx --env-file=.env src/db/setup.ts",
+    "db:migrate": "tsx --env-file=.env src/db/migrate.ts",
+    "db:rollout": "tsx --env-file=.env src/db/rollout.ts",
+    "db:prepare-dedicated": "tsx --env-file=.env src/db/prepare-dedicated.ts",
+    "db:check-rls": "tsx --env-file=.env src/db/check-rls.ts",
+    "db:seed": "tsx --env-file=.env src/db/seed.ts",
+    "db:reset": "tsx --env-file=.env src/db/reset.ts",
+    "vendor:create-admin": "tsx --env-file=.env src/scripts/create-vendor-admin.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --config .prettierrc.json --ignore-path .prettierignore --write \"src/**/*.{ts,tsx}\" \"shared/src/**/*.ts\" \"test/**/*.ts\" \"*.json\" \"*.config.ts\" \"README.md\" \"../frontend/src/**/*.{ts,tsx,css}\" \"../frontend/index.html\" \"../frontend/package.json\" \"../frontend/tsconfig.json\" \"../frontend/*.config.ts\" \"../mobile/src/**/*.{ts,tsx}\" \"../mobile/index.ts\" \"../mobile/package.json\" \"../mobile/tsconfig.json\" \"../mobile/app.json\"",
+    "format:check": "prettier --config .prettierrc.json --ignore-path .prettierignore --check \"src/**/*.{ts,tsx}\" \"shared/src/**/*.ts\" \"test/**/*.ts\" \"*.json\" \"*.config.ts\" \"README.md\" \"../frontend/src/**/*.{ts,tsx,css}\" \"../frontend/index.html\" \"../frontend/package.json\" \"../frontend/tsconfig.json\" \"../frontend/*.config.ts\" \"../mobile/src/**/*.{ts,tsx}\" \"../mobile/index.ts\" \"../mobile/package.json\" \"../mobile/tsconfig.json\" \"../mobile/app.json\""
+  },
+  "dependencies": {
+    "@gymos/shared": "file:./shared",
+    "argon2": "^0.44.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.3",
+    "pino": "^9.13.0",
+    "pino-http": "^10.5.0",
+    "zod": "^4.1.12"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.52.4"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.9",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.18.0",
+    "@types/pg": "^8.15.5",
+    "@types/supertest": "^6.0.3",
+    "pino-pretty": "^13.1.1",
+    "prettier": "3.6.2",
+    "supertest": "^7.1.4",
+    "tsup": "^8.5.0",
+    "tsx": "^4.20.6",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

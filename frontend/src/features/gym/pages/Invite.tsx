@@ -1,0 +1,108 @@
+﻿import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useParams } from 'react-router';
+import { api, errorMessage, session } from '../../../lib/api';
+import { Button, Card, ErrorBox, Field, Input, Loading } from '../../../components/ui';
+
+interface Preview {
+  gymName: string;
+  email: string;
+  fullName: string;
+  role: string;
+  hasAccount: boolean;
+}
+
+export function AcceptInvite({ fromResetLink = false }: { fromResetLink?: boolean }) {
+  const route = useParams();
+  const token = fromResetLink ? new URLSearchParams(window.location.hash.slice(1)).get('token') : route.token;
+  const preview = useQuery({
+    queryKey: ['invite', token],
+    queryFn: () => api.get<Preview>(`/admin/auth/invitations/${encodeURIComponent(token ?? '')}`),
+    retry: false,
+  });
+  const [fullName, setFullName] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [accept, setAccept] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (preview.isLoading) return <Loading />;
+  if (preview.error) {
+    return (
+      <main className="flex min-h-screen items-center justify-center p-4">
+        <Card className="max-w-sm text-center">
+          <p className="text-3xl">⛔</p>
+          <p className="mt-2 font-semibold">Invitation unavailable</p>
+          <p className="mt-1 text-sm text-slate-500">{errorMessage(preview.error)}</p>
+        </Card>
+      </main>
+    );
+  }
+  const p = preview.data!;
+  const name = fullName || p.fullName;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!p.hasAccount && password !== confirm) return setError('Passwords do not match');
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post('/admin/auth/set-password', { token, fullName: name, password, acceptTerms: accept });
+      session.set(null);
+      window.location.replace('/admin');
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-50 to-slate-100 p-4">
+      <Card className="w-full max-w-md">
+        <h1 className="text-lg font-semibold">Join {p.gymName} on GymOS</h1>
+        <p className="mb-4 text-sm text-slate-500">
+          You were invited as <b>{p.role}</b> ({p.email}).
+        </p>
+        <form onSubmit={submit} className="space-y-3">
+          <Field label="Your name">
+            <Input value={name} onChange={(e) => setFullName(e.target.value)} required minLength={2} />
+          </Field>
+          <Field
+            label={p.hasAccount ? 'Your existing GymOS password' : 'Create a password'}
+            hint={p.hasAccount ? undefined : 'At least 10 characters'}
+          >
+            <Input
+              type="password"
+              autoComplete={p.hasAccount ? 'current-password' : 'new-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={p.hasAccount ? 1 : 10}
+            />
+          </Field>
+          {!p.hasAccount && (
+            <Field label="Confirm password">
+              <Input
+                type="password"
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                required
+              />
+            </Field>
+          )}
+          <label className="flex items-start gap-2 text-sm text-slate-600">
+            <input type="checkbox" className="mt-1" checked={accept} onChange={(e) => setAccept(e.target.checked)} />I
+            accept the GymOS Terms of Service and Privacy Policy (DPDP Act 2023).
+          </label>
+          {error && <ErrorBox error={error} />}
+          <Button type="submit" loading={busy} disabled={!accept} className="w-full">
+            Accept invitation
+          </Button>
+        </form>
+      </Card>
+    </main>
+  );
+}
