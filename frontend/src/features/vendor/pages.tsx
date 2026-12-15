@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   TenantOnboardingInput,
@@ -146,6 +146,12 @@ export function CreateTenantPage() {
       languages: ['en'],
     },
   });
+  const requiresCustomDomain = domain?.baseDomain.endsWith('.vercel.app') === true;
+  useEffect(() => {
+    if (requiresCustomDomain && form.getValues('domain.kind') === 'SUBDOMAIN') {
+      form.setValue('domain', { kind: 'CUSTOM', hostname: '', renewalOwner: 'TENANT' });
+    }
+  }, [requiresCustomDomain, form]);
   const create = useMutation({
     mutationFn: (body: unknown) => api.post<TenantDetail>('/platform/tenants', body),
     onSuccess: (t) => {
@@ -190,14 +196,14 @@ export function CreateTenantPage() {
             <Field label="GSTIN (optional)" error={err.gstin?.message}>
               <Input {...form.register('gstin')} />
             </Field>
-            {domain?.baseDomain.endsWith('.vercel.app') && form.watch('domain.kind') === 'SUBDOMAIN' && (
+            {requiresCustomDomain && (
               <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                Choose Custom domain below. Automatic gym subdomains require your own wildcard domain.
+                Enter a hostname you control, then connect it to the frontend project in Vercel. Automatic gym subdomains require a wildcard on your own domain.
               </p>
             )}
             <Field label="Domain mode">
               <Select {...form.register('domain.kind')}>
-                <option value="SUBDOMAIN">GymOS subdomain</option>
+                <option value="SUBDOMAIN" disabled={requiresCustomDomain}>GymOS subdomain</option>
                 <option value="CUSTOM">Custom domain</option>
                 <option value="EMBED">Embed on an existing domain</option>
               </Select>
