@@ -111,7 +111,7 @@ For remote databases, infrastructure configures approved endpoints using `DEDICA
 | Gym staff  | Accept the owner invite on the gym host, set a password, then sign in at `/admin`. Configure branches, invite staff, register members, sell a plan, record payments and dues, follow up with leads, and view attendance and reports.                                                                                                              |
 | Member CSV | Open Members and download the template to import profiles. Choose a branch and preview up to 50 rows before submitting. The server commits the batch together and rolls it back if a row fails. Export uses current filters and the staff account's branch access. Plans and opening balances require their own workflow.                         |
 | Check-in   | Create and pair a kiosk, open `/kiosk`, and scan its rotating QR from the member app. Staff can also scan the member QR or record a manual visit.                                                                                                                                                                                                 |
-| Member     | Sign in with SMS OTP, choose a gym or join with its code, and open the membership card. Enabled modules expose check-in, invoices, alerts and progress measurements.                                                                                                                                                                              |
+| Member     | Sign in with WhatsApp OTP, choose a gym or join with its code, and open the membership card. Enabled modules expose check-in, invoices, alerts and progress measurements.                                                                                                                                                                              |
 | Hosting    | Route vendor and gym hosts to the frontend and API while retaining the original HTTP Host. For custom domains, configure DNS, TLS and hostname verification. Use `WEB_DIST_DIR` to serve the Vite build and deep links from Express.                                                                                                              |
 
 For a real installation bootstrap a vendor with the `vendor:create-admin` CLI and enroll its authenticator. The console issues the owner invite on a verified gym host. In development the vendor console can display the invitation link when messaging is unavailable.
@@ -134,7 +134,7 @@ If staff sign-in returns an internal error after updating, verify the local API 
 
 ## Development shortcuts and privileged access
 
-- `DEV_EXPOSE_OTP=true` returns a generated OTP in development so SMS delivery is optional locally. The normal verification endpoint still checks the OTP. Production rejects this setting.
+- `DEV_EXPOSE_OTP=true` returns a generated OTP in development so WhatsApp delivery is optional locally. The normal verification endpoint still checks the OTP. Production rejects this setting.
 - `db:seed` provisions local demo accounts and a vendor without MFA. Production rejects seeding and requires vendor MFA.
 - Development can use the primary runtime login for vendor access. Production requires a separate role. Both runtime roles use row-level security. The migration owner has PostgreSQL `BYPASSRLS` for administrative jobs.
 - `RUN_WORKER_IN_PROCESS` changes where the worker runs. It does not change permissions. Keep the privileged migration and provision credentials out of the public API service where the deployment permits.
@@ -176,7 +176,7 @@ In the staff sidebar, open **Workouts** or **Nutrition**, search for a member, a
 
 In the member app or browser portal, use **Workouts** to log sets, reps and weight or create a personal workout. Use **Nutrition** to mark planned meals as eaten and record foods and water. The starter food catalog shows estimated values per portion.
 
-The catalog workflows are in beta. The wider specification still includes opening balances and membership CSV migration, member self-renewal and SaaS billing, SMS and WhatsApp campaigns, referral rewards, PT slot booking and commissions, class attendance, challenges and leaderboards, mobile push, hardware integrations, and store release.
+The catalog workflows are in beta. The wider specification still includes opening balances and membership CSV migration, member self-renewal and SaaS billing, WhatsApp campaigns, referral rewards, PT slot booking and commissions, class attendance, challenges and leaderboards, mobile push, hardware integrations, and store release.
 
 ### Razorpay checkout
 

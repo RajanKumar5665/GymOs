@@ -30,11 +30,18 @@ const Env = z.object({
   MEMBER_WEB_DIST_DIR: z.string().min(1).default('../mobile/dist/web'),
   VENDOR_WEB_URL: z.url(),
   CORS_ORIGINS: z.string().default(''),
-  MESSAGE_RELAY_URL: z
-    .url()
-    .refine((value) => new URL(value).protocol === 'https:')
-    .optional(),
-  MESSAGE_RELAY_TOKEN: z.string().min(32).optional(),
+  WHATSAPP_OTP_TEMPLATE: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{1,127}$/)
+    .default('gymos_otp'),
+  WHATSAPP_INVITE_TEMPLATE: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{1,127}$/)
+    .default('gymos_invite'),
+  WHATSAPP_RESET_TEMPLATE: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{1,127}$/)
+    .default('gymos_reset'),
   WHATSAPP_PHONE_NUMBER_ID: z
     .string()
     .regex(/^\d{5,32}$/)
@@ -90,7 +97,7 @@ if (!parsed.success) {
 
 const env = parsed.data;
 if (env.NODE_ENV === 'production') {
-  const issues = productionIssues(env);
+  const issues = productionIssues(env, process.env.VERCEL === '1');
   if (issues.length) {
     console.error(issues.join('\n'));
     process.exit(1);
@@ -129,10 +136,6 @@ if (env.DEDICATED_DATABASE_URL && env.DEDICATED_DATABASE_OWNER_PASSWORD) {
 
 if (env.NODE_ENV === 'production' && env.DEV_EXPOSE_OTP) {
   console.error('❌ DEV_EXPOSE_OTP must be false in production');
-  process.exit(1);
-}
-if (Boolean(env.MESSAGE_RELAY_URL) !== Boolean(env.MESSAGE_RELAY_TOKEN)) {
-  console.error('Message relay configuration requires both URL and token');
   process.exit(1);
 }
 if (

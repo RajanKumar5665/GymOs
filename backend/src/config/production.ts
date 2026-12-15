@@ -5,11 +5,11 @@ interface Settings {
   JWT_ACCESS_SECRET: string;
   QR_SECRET: string;
   ENCRYPTION_KEY: string;
-  MESSAGE_RELAY_TOKEN?: string | undefined;
-  MESSAGE_RELAY_URL?: string | undefined;
+  WHATSAPP_ACCESS_TOKEN?: string | undefined;
+  WHATSAPP_PHONE_NUMBER_ID?: string | undefined;
 }
 
-export function productionIssues(env: Settings) {
+export function productionIssues(env: Settings, apiOnly = false) {
   const issues: string[] = [];
   const base = env.APP_BASE_DOMAIN;
   if (
@@ -25,14 +25,15 @@ export function productionIssues(env: Settings) {
     vendor.protocol !== 'https:' ||
     vendor.username ||
     vendor.password ||
-    [base, 'api.' + base, 'www.' + base].includes(vendor.hostname) ||
+    ((!apiOnly || !base.endsWith('.vercel.app')) && vendor.hostname === base) ||
+    ['api.' + base, 'www.' + base].includes(vendor.hostname) ||
     vendor.hostname === 'localhost' ||
     vendor.hostname.endsWith('.localhost')
   )
     issues.push('VENDOR_WEB_URL needs its own HTTPS hostname');
-  if (!env.MESSAGE_RELAY_URL || !env.MESSAGE_RELAY_TOKEN)
-    issues.push('Configure the message relay for OTP and email delivery');
-  const secrets = [env.JWT_ACCESS_SECRET, env.QR_SECRET, env.ENCRYPTION_KEY, env.MESSAGE_RELAY_TOKEN].filter(
+  if (!env.WHATSAPP_PHONE_NUMBER_ID || !env.WHATSAPP_ACCESS_TOKEN)
+    issues.push('Configure WhatsApp Cloud API for delivery');
+  const secrets = [env.JWT_ACCESS_SECRET, env.QR_SECRET, env.ENCRYPTION_KEY, env.WHATSAPP_ACCESS_TOKEN].filter(
     (s): s is string => !!s,
   );
   if (new Set(secrets).size !== secrets.length || secrets.some((s) => /change_me|replace_me|^(.+)\1+$/i.test(s)))

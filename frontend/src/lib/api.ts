@@ -37,7 +37,8 @@ export const session = {
   },
 };
 
-const refreshPath = () => (surface === 'vendor' ? '/api/v1/platform/auth/refresh' : '/api/v1/admin/auth/refresh');
+const apiBase = import.meta.env.VITE_API_URL || '/api/v1';
+const refreshPath = () => apiBase + (surface === 'vendor' ? '/platform/auth/refresh' : '/admin/auth/refresh');
 
 export async function tryRefresh(): Promise<boolean> {
   refreshing ??= (async () => {
@@ -70,7 +71,7 @@ export async function request<T>(
   opts: Options = {},
 ): Promise<{ data: T; meta?: { nextCursor: string | null } }> {
   const compatiblePath = path.startsWith('/gym/') ? path.replace('/gym/', '/admin/') : path;
-  const url = new URL(`/api/v1${compatiblePath}`, window.location.origin);
+  const url = new URL(`${apiBase}${compatiblePath}`, window.location.origin);
   for (const [k, v] of Object.entries(opts.query ?? {}))
     if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
 

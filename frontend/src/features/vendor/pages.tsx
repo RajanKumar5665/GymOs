@@ -225,8 +225,9 @@ export function CreateTenantPage() {
             <Field label="Owner email" error={err.ownerEmail?.message}>
               <Input type="email" {...form.register('ownerEmail')} />
             </Field>
-            <Field label="Owner mobile (optional)" error={err.ownerPhone?.message}>
+            <Field label="Owner WhatsApp number" error={err.ownerPhone?.message}>
               <Input
+                required
                 {...form.register('ownerPhone', { setValueAs: (v) => (v ? v : undefined) })}
                 placeholder="98765 43210"
               />
@@ -300,8 +301,8 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
       setInviteLink(
         r.devInviteUrl ??
           (r.delivery === 'ACCEPTED'
-            ? 'The email provider accepted the invitation.'
-            : 'The invitation was created. The email provider did not accept it.'),
+            ? 'WhatsApp accepted the invitation.'
+            : 'The invitation was created. WhatsApp did not accept it.'),
       );
       qc.invalidateQueries({ queryKey: ['v-tenant', id] });
     },

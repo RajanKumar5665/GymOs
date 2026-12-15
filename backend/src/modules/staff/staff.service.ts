@@ -15,7 +15,7 @@ import { staffRepo } from './staff.repo';
 const INVITE_TTL_HOURS = 72;
 
 export interface InvitationToSend {
-  email: string;
+  phone?: string | null | undefined;
   name: string;
   roleKey: string;
   tenantSlug: string;
@@ -92,8 +92,8 @@ export const staffService = {
       : invitationUrl(inv.tenantSlug, inv.token);
     try {
       await messaging.send({
-        channel: 'EMAIL',
-        to: inv.email,
+        channel: 'WHATSAPP',
+        to: inv.phone ?? '',
         templateKey: 'invitation',
         vars: {
           name: inv.name,
@@ -103,10 +103,13 @@ export const staffService = {
         },
       });
     } catch {
-      logger.warn('invitation email request failed');
+      logger.warn('invitation WhatsApp request failed');
       return { url: link, delivery: 'FAILED' };
     }
-    return { url: link, delivery: config.isProd || config.MESSAGE_RELAY_URL ? 'ACCEPTED' : 'DEVELOPMENT' };
+    return {
+      url: link,
+      delivery: config.isProd || (!config.isTest && config.WHATSAPP_ACCESS_TOKEN) ? 'ACCEPTED' : 'DEVELOPMENT',
+    };
   },
 
   /** Called by auth when an invitation is accepted. */
@@ -166,6 +169,7 @@ export const staffService = {
       allBranches: boolean;
     },
   ) {
+    if (config.isProd && !input.phone) throw new AppError('VALIDATION_FAILED', 'A WhatsApp number is required');
     if (!input.allBranches && input.branchIds.length === 0)
       throw new AppError('VALIDATION_FAILED', 'Pick at least one branch or give access to all branches');
     const inv = await withTenant(ctx, async (db) => {
@@ -183,7 +187,7 @@ export const staffService = {
     const tenant = await tenantLookup.byId(ctx.tenantId);
     const domain = await tenantLookup.primaryDomain(ctx.tenantId);
     const link = await this.sendInvitation({
-      email: input.email,
+      phone: input.phone,
       name: input.fullName,
       roleKey: input.roleKey,
       tenantSlug: ctx.tenantSlug,

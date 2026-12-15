@@ -4,7 +4,7 @@ export interface AutomationRule {
   id: string;
   trigger: 'MEMBERSHIP_EXPIRING' | 'DUE_PENDING' | 'BIRTHDAY' | 'ABSENT_DAYS' | 'WELCOME';
   params: Record<string, number>;
-  channel: 'WHATSAPP' | 'SMS' | 'EMAIL' | 'PUSH';
+  channel: 'WHATSAPP';
   templateKey: string;
   isEnabled: boolean;
 }
@@ -19,7 +19,7 @@ export const automationsRepo = {
   },
   list(db: Db, tenantId: string) {
     return db.many<AutomationRule>(
-      sql`SELECT id, trigger, params, channel, template_key AS "templateKey", is_enabled AS "isEnabled"
+      sql`SELECT id, trigger, params, 'WHATSAPP' AS channel, template_key AS "templateKey", (is_enabled AND channel = 'WHATSAPP') AS "isEnabled"
           FROM gym.automation_rules WHERE tenant_id = $1 ORDER BY trigger`,
       [tenantId],
     );

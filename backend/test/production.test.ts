@@ -14,15 +14,15 @@ it('checks production origins, secrets and messaging', () => {
     JWT_ACCESS_SECRET: key(),
     QR_SECRET: key(),
     ENCRYPTION_KEY: key(),
-    MESSAGE_RELAY_TOKEN: key(),
-    MESSAGE_RELAY_URL: 'https://relay.example/send',
+    WHATSAPP_ACCESS_TOKEN: key(),
+    WHATSAPP_PHONE_NUMBER_ID: '1234567890',
   };
   expect(productionIssues(settings)).toEqual([]);
   for (const change of [
     { WEB_URL_TEMPLATE: 'https://{slug}.elsewhere.example' },
     { VENDOR_WEB_URL: 'http://vendor.fitness.example' },
     { QR_SECRET: settings.JWT_ACCESS_SECRET },
-    { MESSAGE_RELAY_URL: undefined },
+    { WHATSAPP_PHONE_NUMBER_ID: undefined },
     { JWT_ACCESS_SECRET: 'CHANGE_ME_at_least_32_chars_long_random_value' },
   ])
     expect(productionIssues({ ...settings, ...change }).length).toBeGreaterThan(0);

@@ -121,14 +121,14 @@ async function invitedIdentity(
     phone: phoneOwner ? null : inv.phone,
     fullName: input.fullName,
     passwordHash: await hashPassword(input.password),
-    emailVerified: true,
+    phoneVerified: Boolean(inv.phone && !phoneOwner),
   });
 }
 
 // ───────────────────────── service ─────────────────────────
 
 export const authService = {
-  /** Send a 6-digit login code by SMS. Returns the code only when DEV_EXPOSE_OTP=true. */
+  /** Send a 6-digit login code by WhatsApp. Returns the code only when DEV_EXPOSE_OTP=true. */
   async requestOtp(phone: string, meta: RequestMeta): Promise<{ sent: true; devCode?: string }> {
     const code = randomDigits(6);
     await withPlatform(async (db) => {
@@ -139,7 +139,7 @@ export const authService = {
     });
     // External call AFTER commit (rule 8).
     try {
-      await messaging.send({ channel: 'SMS', to: phone, templateKey: 'otp', vars: { code } });
+      await messaging.send({ channel: 'WHATSAPP', to: phone, templateKey: 'otp', vars: { code } });
     } catch {
       logger.warn({ to: maskPhone(phone) }, 'OTP delivery request failed');
       if (!config.DEV_EXPOSE_OTP)

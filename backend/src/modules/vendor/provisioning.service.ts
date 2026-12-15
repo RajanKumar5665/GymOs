@@ -3,7 +3,7 @@
  *   1. settings row, system roles + permissions
  *   2. default branch (code from slug), default membership plans, automation rules
  *   3. verify RLS round-trip, flip status to TRIAL/ACTIVE
- *   4. invite the owner (email sent after commit)
+ *   4. invite the owner (WhatsApp sent after commit)
  */
 import { withTenant } from '../../db/sql';
 import { logger } from '../../lib/logger';
@@ -55,7 +55,7 @@ export async function provisionTenant(tenantId: string): Promise<void> {
     entitlements.invalidate(tenantId);
 
     await staffService.sendInvitation({
-      email: tenant.ownerEmail,
+      phone: tenant.ownerPhone,
       name: tenant.ownerName,
       roleKey: 'OWNER',
       tenantSlug: tenant.slug,

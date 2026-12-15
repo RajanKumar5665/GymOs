@@ -2,6 +2,7 @@ import { platformDb, sql, type Db } from '../../db/sql';
 
 export interface IdentityRow {
   id: string;
+  phoneVerifiedAt: Date | null;
   phone: string | null;
   email: string | null;
   fullName: string;
@@ -11,7 +12,7 @@ export interface IdentityRow {
   lockedUntil: Date | null;
 }
 
-const IDENTITY_COLS = sql`id, phone, email::text AS email, full_name AS "fullName", password_hash AS "passwordHash",
+const IDENTITY_COLS = sql`id, phone, phone_verified_at AS "phoneVerifiedAt", email::text AS email, full_name AS "fullName", password_hash AS "passwordHash",
   status, failed_logins AS "failedLogins", locked_until AS "lockedUntil"`;
 
 export interface SessionRow {
@@ -106,7 +107,7 @@ export const authRepo = {
   ) {
     await db.exec(
       sql`UPDATE platform.identities
-          SET email = COALESCE(email, $2), email_verified_at = COALESCE(email_verified_at, now()),
+          SET email = COALESCE(email, $2), phone_verified_at = CASE WHEN $5::text IS NOT NULL AND (phone IS NULL OR phone = $5) THEN now() ELSE phone_verified_at END,
               password_hash = COALESCE(password_hash, $3), full_name = $4, phone = COALESCE(phone, $5)
           WHERE id = $1`,
       [id, input.email, input.passwordHash, input.fullName, input.phone ?? null],

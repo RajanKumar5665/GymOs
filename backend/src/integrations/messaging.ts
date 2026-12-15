@@ -1,12 +1,9 @@
-/**
- * Outbound messaging behind one interface.
- * Dev/test use the console provider. Real providers (Meta WhatsApp Cloud API, DLT SMS, SES)
- * implement the same interface and are selected by config.
- */
+import { whatsappInvoice } from './whatsapp-invoice';
+import { randomUUID } from 'node:crypto';
 import { config } from '../config';
 import { logger, maskPhone } from '../lib/logger';
 
-export type Channel = 'WHATSAPP' | 'SMS' | 'EMAIL' | 'PUSH';
+export type Channel = 'WHATSAPP';
 
 export interface OutboundMessage {
   channel: Channel;
@@ -23,12 +20,12 @@ export interface MessagingProvider {
   send(msg: OutboundMessage): Promise<SendResult>;
 }
 
-/** Human-readable English templates. WhatsApp/SMS production templates must be pre-approved. */
+/** Human-readable English templates. WhatsApp production templates must be pre-approved. */
 export const TEMPLATES: Record<string, (v: Record<string, string | number>) => { subject?: string; body: string }> = {
   otp: (v) => ({ body: `${v.code} is your GymOS login code. It expires in 5 minutes. Do not share it.` }),
   invitation: (v) => ({
     subject: `You're invited to manage ${v.gymName} on GymOS`,
-    body: `Hi ${v.name},\n\nYou've been invited to ${v.gymName} on GymOS as ${v.role}.\nAccept within 72 hours: ${v.link}\n\nIf you didn't expect this, ignore this email.`,
+    body: `Hi ${v.name},\n\nYou've been invited to ${v.gymName} on GymOS as ${v.role}.\nAccept within 72 hours: ${v.link}\n\nIf you didn't expect this, ignore this message.`,
   }),
   password_reset: (v) => ({ subject: 'Reset your GymOS password', body: `This link expires in 30 minutes: ${v.link}` }),
   membership_assigned: (v) => ({
@@ -62,40 +59,40 @@ class ConsoleProvider implements MessagingProvider {
   async send(msg: OutboundMessage): Promise<SendResult> {
     renderTemplate(msg.templateKey, msg.vars);
     logger.info(
-      { channel: msg.channel, to: msg.channel === 'EMAIL' ? undefined : maskPhone(msg.to), template: msg.templateKey },
+      { channel: msg.channel, to: maskPhone(msg.to), template: msg.templateKey },
       'development notification recorded',
     );
     return { providerMessageId: `console-${Date.now()}` };
   }
 }
 
-class RelayProvider implements MessagingProvider {
-  async send(message: OutboundMessage): Promise<SendResult> {
-    if (!config.MESSAGE_RELAY_URL || !config.MESSAGE_RELAY_TOKEN) throw new Error('Messaging relay is unavailable');
-    const response = await fetch(config.MESSAGE_RELAY_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.MESSAGE_RELAY_TOKEN}` },
-      body: JSON.stringify(message),
-      signal: AbortSignal.timeout(8000),
-      redirect: 'error',
-    });
-    if (!response.ok) throw new Error('Messaging relay rejected the request');
-    const result: unknown = await response.json();
+export class WhatsAppProvider implements MessagingProvider {
+  async send(message: OutboundMessage) {
     if (
-      !result ||
-      typeof result !== 'object' ||
-      !('providerMessageId' in result) ||
-      typeof result.providerMessageId !== 'string' ||
-      !result.providerMessageId
-    ) {
-      throw new Error('Messaging relay did not return a provider message ID');
-    }
-    return { providerMessageId: result.providerMessageId };
+      message.channel !== 'WHATSAPP' ||
+      !/^\+[1-9]\d{7,14}$/.test(message.to) ||
+      !Object.hasOwn(TEMPLATES, message.templateKey)
+    )
+      throw new Error('Invalid WhatsApp request');
+    const templates: Record<string, string> = {
+      otp: config.WHATSAPP_OTP_TEMPLATE,
+      invitation: config.WHATSAPP_INVITE_TEMPLATE,
+      password_reset: config.WHATSAPP_RESET_TEMPLATE,
+    };
+    const result = await whatsappInvoice.send(
+      message.to,
+      'gymos.notice.' + randomUUID(),
+      Object.values(message.vars).map(String),
+      templates[message.templateKey] ?? 'gymos_' + message.templateKey,
+      message.templateKey === 'otp' ? String(message.vars.code) : undefined,
+    );
+    if (result.state !== 'ACCEPTED') throw new Error('WhatsApp request failed');
+    return { providerMessageId: result.id };
   }
 }
 
 let provider: MessagingProvider =
-  config.isProd || config.MESSAGE_RELAY_URL ? new RelayProvider() : new ConsoleProvider();
+  config.isProd || (!config.isTest && config.WHATSAPP_ACCESS_TOKEN) ? new WhatsAppProvider() : new ConsoleProvider();
 
 export const messaging = {
   send: (msg: OutboundMessage) => provider.send(msg),

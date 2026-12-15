@@ -67,9 +67,10 @@ export function OwnerContact({ tenantId, onSaved }: { tenantId: string; onSaved:
               onChange={(event) => setDraft({ ...draft, email: event.target.value })}
             />
           </Field>
-          <Field label="Owner mobile">
+          <Field label="Owner WhatsApp number">
             <Input
               type="tel"
+              required
               value={draft.phone ?? ''}
               onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
             />

@@ -6,7 +6,13 @@ export type WhatsAppResult =
 
 export const whatsappInvoice = {
   configured: () => Boolean(config.WHATSAPP_PHONE_NUMBER_ID),
-  async send(to: string, reference: string, fields: string[]): Promise<WhatsAppResult> {
+  async send(
+    to: string,
+    reference: string,
+    fields: string[],
+    template = config.WHATSAPP_INVOICE_TEMPLATE,
+    otp?: string,
+  ): Promise<WhatsAppResult> {
     try {
       const response = await fetch(
         `https://graph.facebook.com/${config.WHATSAPP_GRAPH_VERSION}/${config.WHATSAPP_PHONE_NUMBER_ID}/messages`,
@@ -22,7 +28,7 @@ export const whatsappInvoice = {
             type: 'template',
             biz_opaque_callback_data: reference,
             template: {
-              name: config.WHATSAPP_INVOICE_TEMPLATE,
+              name: template,
               language: { code: config.WHATSAPP_INVOICE_LANGUAGE },
               components: [
                 {
@@ -32,6 +38,9 @@ export const whatsappInvoice = {
                     text: value.replace(/\s+/g, ' ').trim(),
                   })),
                 },
+                ...(otp
+                  ? [{ type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: otp }] }]
+                  : []),
               ],
             },
           }),

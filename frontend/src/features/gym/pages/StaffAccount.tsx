@@ -10,7 +10,7 @@ export function ForgotPassword() {
   return (
     <AccountCard title="Reset staff password">
       {send.isSuccess ? (
-        <p>Check your staff email for a reset link if you have access to this gym.</p>
+        <p>Check WhatsApp on your verified number for a reset link if you have access to this gym.</p>
       ) : (
         <form
           className="space-y-3"

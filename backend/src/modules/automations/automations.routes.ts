@@ -8,7 +8,7 @@ import { automationsService } from './automations.service';
 
 const RuleUpdate = z.object({
   isEnabled: z.boolean(),
-  channel: z.enum(['WHATSAPP', 'SMS', 'EMAIL', 'PUSH']),
+  channel: z.literal('WHATSAPP'),
   params: z.record(z.string(), z.number().int().min(0).max(365)).default({}),
 });
 

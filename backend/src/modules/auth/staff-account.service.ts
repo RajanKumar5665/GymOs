@@ -19,7 +19,7 @@ export const staffAccountService = {
     const account = await (login.startsWith('+')
       ? authRepo.findIdentityByPhone(db, login)
       : authRepo.findIdentityByEmail(db, login));
-    if (!account?.email || account.status !== 'ACTIVE') return { requested: true };
+    if (!account?.phone || !account.phoneVerifiedAt || account.status !== 'ACTIVE') return { requested: true };
     const memberships = await authRepo.identityMemberships(db, account.id);
     if (!memberships.some((item) => item.kind === 'STAFF' && item.tenantId === tenant.id && item.status === 'ACTIVE'))
       return { requested: true };
@@ -39,13 +39,13 @@ export const staffAccountService = {
     link.hash = new URLSearchParams({ reset: token }).toString();
     try {
       await messaging.send({
-        channel: 'EMAIL',
-        to: account.email,
+        channel: 'WHATSAPP',
+        to: account.phone,
         templateKey: 'password_reset',
         vars: { link: link.toString() },
       });
     } catch {
-      logger.warn({ tenantId: tenant.id }, 'staff reset email could not be sent');
+      logger.warn({ tenantId: tenant.id }, 'staff reset WhatsApp message could not be sent');
     }
     return { requested: true };
   },

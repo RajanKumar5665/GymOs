@@ -95,12 +95,12 @@ export function StaffPage() {
 function InviteModal({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const branches = useQuery({ queryKey: ['branches'], queryFn: () => api.get<Branch[]>('/gym/branches') });
-  const [f, setF] = useState({ fullName: '', email: '', roleKey: 'FRONT_DESK', allBranches: false });
+  const [f, setF] = useState({ fullName: '', email: '', phone: '', roleKey: 'FRONT_DESK', allBranches: false });
   const [branchIds, setBranchIds] = useState<string[]>([]);
   const [link, setLink] = useState<string | null>(null);
   const invite = useMutation({
     mutationFn: () =>
-      api.post<{ devInviteUrl?: string }>('/gym/staff/invitations', {
+      api.post<{ devInviteUrl?: string; delivery: string }>('/gym/staff/invitations', {
         ...f,
         branchIds: f.allBranches
           ? []
@@ -110,6 +110,7 @@ function InviteModal({ onClose }: { onClose: () => void }) {
       }),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['staff'] });
+      if (r.delivery === 'FAILED') throw new Error('WhatsApp delivery failed. Check the number and try again.');
       if (r.devInviteUrl) setLink(r.devInviteUrl);
       else onClose();
     },
@@ -130,6 +131,15 @@ function InviteModal({ onClose }: { onClose: () => void }) {
           </Field>
           <Field label="Email">
             <Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+          </Field>
+          <Field label="WhatsApp number">
+            <Input
+              type="tel"
+              placeholder="+919876543210"
+              required
+              value={f.phone}
+              onChange={(e) => setF({ ...f, phone: e.target.value })}
+            />
           </Field>
           <Field label="Role">
             <Select value={f.roleKey} onChange={(e) => setF({ ...f, roleKey: e.target.value })}>

@@ -196,17 +196,7 @@ function Automations() {
                   onChange={(e) => update.mutate({ ...r, params: { ...r.params, days: Number(e.target.value) } })}
                 />
               )}
-              <Select
-                className="w-32 py-1 text-xs"
-                value={r.channel}
-                onChange={(e) => update.mutate({ ...r, channel: e.target.value })}
-              >
-                {['WHATSAPP', 'SMS', 'EMAIL', 'PUSH'].map((c) => (
-                  <option key={c} value={c}>
-                    {titleCase(c)}
-                  </option>
-                ))}
-              </Select>
+              <span className="text-xs font-semibold">WhatsApp</span>
             </div>
           </li>
         ))}

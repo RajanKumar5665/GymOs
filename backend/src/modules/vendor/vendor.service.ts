@@ -199,6 +199,8 @@ export const vendorService = {
     const { invite, owner } = await withTenant(id, async (db) => {
       await vendorRepo.lockTenant(db.control ?? db, id);
       const owner = await vendorRepo.firstOwner(db.control ?? db, id);
+      if (config.isProd && !owner.phone)
+        throw new AppError('VALIDATION_FAILED', 'Add the owner WhatsApp number before inviting');
       const created = await staffService.createInvitation(
         db,
         id,
@@ -214,7 +216,7 @@ export const vendorService = {
       return { invite: created, owner };
     });
     const link = await staffService.sendInvitation({
-      email: owner.email,
+      phone: owner.phone,
       name: owner.fullName,
       roleKey: 'OWNER',
       tenantSlug: t.slug,
