@@ -88,7 +88,7 @@ export function buildApiRouter(): Router {
     });
   });
   api.get('/public/config', publicRoute(), (_req, res) => {
-    ok(res, { baseDomain: config.APP_BASE_DOMAIN, vendorOrigin: new URL(config.VENDOR_WEB_URL).origin });
+    ok(res, { baseDomain: config.APP_BASE_DOMAIN });
   });
   api.use('/auth', authRouter);
   api.use('/vendor/auth', vendorAuthRouter);

@@ -43,8 +43,16 @@ it('serves known production domains only and exposes only public routing setting
         .get('/api/v1/public/config')
         .set('Host', host)
         .expect(200, {
-          data: { baseDomain: config.APP_BASE_DOMAIN, vendorOrigin: new URL(config.VENDOR_WEB_URL).origin },
+          data: { baseDomain: config.APP_BASE_DOMAIN },
         });
+    await api().get('/api/v1/platform/tenants').set('Host', gym.host).expect(403);
+    await api().get('/api/v1/vendor/tenants').set('Host', config.APP_BASE_DOMAIN).expect(403);
+    await api()
+      .get('/api/v1/public/portal')
+      .set('Host', gym.host)
+      .expect(200, {
+        data: { operator: false, gym: gym.slug, base: false, configured: true },
+      });
     await api()
       .get('/admin')
       .set('Host', 'missing.' + config.APP_BASE_DOMAIN)

@@ -158,7 +158,7 @@ export function CreateTenantPage() {
 
   return (
     <>
-      <PageHeader title="Create a gym" subtitle="Save the gym to continue setup and invite its owner." />
+      <PageHeader title="Create a gym" subtitle="Register a gym address, then invite its super admin on WhatsApp." />
       <form onSubmit={form.handleSubmit((v) => create.mutate(v))} className="grid max-w-3xl gap-4 lg:grid-cols-2">
         <Card title="Gym">
           <div className="space-y-3">
@@ -166,9 +166,13 @@ export function CreateTenantPage() {
               <Input {...form.register('name')} placeholder="Iron Club" />
             </Field>
             <Field
-              label="Subdomain"
+              label="Gym slug"
               error={err.slug?.message}
-              hint={slug && domain ? `${slug}.${domain.baseDomain}` : 'lowercase letters, numbers, hyphens'}
+              hint={
+                slug && domain && form.watch('domain.kind') === 'SUBDOMAIN'
+                  ? `${slug}.${domain.baseDomain}`
+                  : 'lowercase letters, numbers, hyphens'
+              }
             >
               <Input {...form.register('slug')} placeholder="ironclub" />
             </Field>
@@ -186,6 +190,11 @@ export function CreateTenantPage() {
             <Field label="GSTIN (optional)" error={err.gstin?.message}>
               <Input {...form.register('gstin')} />
             </Field>
+            {domain?.baseDomain.endsWith('.vercel.app') && form.watch('domain.kind') === 'SUBDOMAIN' && (
+              <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                Choose Custom domain below. Automatic gym subdomains require your own wildcard domain.
+              </p>
+            )}
             <Field label="Domain mode">
               <Select {...form.register('domain.kind')}>
                 <option value="SUBDOMAIN">GymOS subdomain</option>
@@ -217,7 +226,7 @@ export function CreateTenantPage() {
             </fieldset>
           </div>
         </Card>
-        <Card title="Owner & subscription">
+        <Card title="Gym super admin & subscription">
           <div className="space-y-3">
             <Field label="Owner name" error={err.ownerName?.message}>
               <Input {...form.register('ownerName')} />
@@ -381,7 +390,7 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
           )}
         </Card>
         <Card
-          title="Owner invitation"
+          title="Gym super admin invitation"
           actions={
             role !== 'FINANCE' && (
               <Button
@@ -391,11 +400,20 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
                 loading={invite.isPending}
                 disabled={t.status.startsWith('PROVISIONING') || t.lifecycle === 'CLOSED'}
               >
-                Send new invite
+                Send WhatsApp invite
               </Button>
             )
           }
         >
+          {hostname && (
+            <div className="mb-4 rounded-xl bg-stone-100 p-3 text-sm">
+              <div className="font-semibold">Gym admin sign-in</div>
+              <div className="my-1 break-all">{hostUrl}/admin</div>
+              <p className="text-xs text-stone-600">
+                Invitations work only at this address. The super admin manages this gym and its staff.
+              </p>
+            </div>
+          )}
           {role !== 'FINANCE' && t.lifecycle !== 'CLOSED' && (
             <OwnerContact
               tenantId={t.id}

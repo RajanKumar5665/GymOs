@@ -140,7 +140,7 @@ function VendorLogin({ onLogin }: { onLogin: (me: VendorMe) => void }) {
   return (
     <main className="gym-login flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-sm border-t-4 border-lime-400">
-        <h1 className="mb-1 text-lg font-semibold">GymOS Vendor Console</h1>
+        <h1 className="mb-1 text-lg font-semibold">GymOS Operator Console</h1>
         <p className="mb-4 text-sm text-slate-500">Platform administrators only.</p>
         <form onSubmit={submit} className="space-y-3">
           <Field label="Mobile number or email">

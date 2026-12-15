@@ -175,6 +175,7 @@ export const config = {
     'www',
     'api',
     'vendor',
+    'operator',
     'admin',
     'app',
     'join',

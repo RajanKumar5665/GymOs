@@ -45,15 +45,19 @@ export const vendorService = {
     onboarding?: Pick<TenantOnboardingInput, 'domain' | 'languages'>,
   ) {
     if (config.reservedSlugs.has(input.slug)) throw new AppError('SLUG_RESERVED', `"${input.slug}" is reserved`);
+    if (config.isProd && !input.ownerPhone)
+      throw new AppError('VALIDATION_FAILED', 'Enter the gym super admin WhatsApp number');
     const domain = onboarding?.domain;
     const managed = !domain || domain.kind === 'SUBDOMAIN';
+    if (managed && config.APP_BASE_DOMAIN.endsWith('.vercel.app'))
+      throw new AppError(
+        'VALIDATION_FAILED',
+        'Choose a custom gym domain or configure your own wildcard domain first.',
+      );
     const hostname = managed ? `${input.slug}.${config.APP_BASE_DOMAIN}` : domain.hostname;
-    if (
-      !managed &&
-      (hostname === config.APP_BASE_DOMAIN ||
-        hostname.endsWith(`.${config.APP_BASE_DOMAIN}`) ||
-        hostname === new URL(config.VENDOR_WEB_URL).hostname)
-    ) {
+    if (hostname === new URL(config.VENDOR_WEB_URL).hostname)
+      throw new AppError('SLUG_RESERVED', 'This address is reserved for the operator console');
+    if (!managed && (hostname === config.APP_BASE_DOMAIN || hostname.endsWith(`.${config.APP_BASE_DOMAIN}`))) {
       throw new AppError('VALIDATION_FAILED', 'Custom and embedded domains must be outside the managed GymOS domain');
     }
     const id = await withVendor(async (db) => {

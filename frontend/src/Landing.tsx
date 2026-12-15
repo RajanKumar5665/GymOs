@@ -11,7 +11,7 @@ export default function Landing() {
   const local = hostname === 'localhost';
   const { data: domain } = useQuery({
     queryKey: ['public-domain'],
-    queryFn: () => api.get<{ baseDomain: string; vendorOrigin: string }>('/public/config'),
+    queryFn: () => api.get<{ baseDomain: string }>('/public/config'),
   });
   const gym = useQuery({
     queryKey: ['public-gym'],

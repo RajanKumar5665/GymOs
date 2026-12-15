@@ -33,7 +33,7 @@ export function VendorDashboard({ canCreate }: { canCreate: boolean }) {
     <>
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[.18em] text-stone-500">Vendor console</p>
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-stone-500">Operator console</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Gym network</h1>
         </div>
         {canCreate && (
