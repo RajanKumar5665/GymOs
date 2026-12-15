@@ -84,11 +84,11 @@ export default function GymApp({ slug }: { slug: string }) {
     <BrowserRouter basename={gymPath + (inAdmin ? '/admin' : '/')}>
       <Routes>
         <Route path="/kiosk" element={<KioskScreen />} />
-        <Route path="/invite" element={<AcceptInvite fromHash />} />
-        <Route path="/invite/:token" element={<AcceptInvite />} />
+        <Route path="/invite" element={<AcceptInvite fromHash inAdmin={inAdmin} />} />
+        <Route path="/invite/:token" element={<AcceptInvite inAdmin={inAdmin} />} />
         <Route
           path="/reset-password"
-          element={resetToken ? <ResetStaffPassword token={resetToken} /> : <AcceptInvite fromHash />}
+          element={resetToken ? <ResetStaffPassword token={resetToken} /> : <AcceptInvite fromHash inAdmin={inAdmin} />}
         />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="*" element={<Authed slug={slug} />} />

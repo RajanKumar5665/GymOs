@@ -12,7 +12,7 @@ interface Preview {
   hasAccount: boolean;
 }
 
-export function AcceptInvite({ fromHash = false }: { fromHash?: boolean }) {
+export function AcceptInvite({ fromHash = false, inAdmin = false }: { fromHash?: boolean; inAdmin?: boolean }) {
   const navigate = useNavigate();
   const route = useParams();
   const token = fromHash ? new URLSearchParams(window.location.hash.slice(1)).get('token') : route.token;
@@ -63,7 +63,7 @@ export function AcceptInvite({ fromHash = false }: { fromHash?: boolean }) {
         acceptTerms: accept,
       });
       session.set(result.accessToken);
-      navigate('/admin', { replace: true });
+      navigate(inAdmin ? '/' : '/admin', { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -74,9 +74,16 @@ export function AcceptInvite({ fromHash = false }: { fromHash?: boolean }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-50 to-slate-100 p-4">
       <Card className="w-full max-w-md">
-        <h1 className="text-lg font-semibold">Join {p.gymName} on GymOS</h1>
+        <h1 className="text-lg font-semibold">
+          {p.hasAccount ? `Join ${p.gymName} on GymOS` : 'Set up your GymOS account'}
+        </h1>
         <p className="mb-4 text-sm text-slate-500">
           You were invited as <b>{p.role}</b> ({p.email}).
+        </p>
+        <p className="mb-4 text-sm text-slate-600">
+          {p.hasAccount
+            ? 'Enter your existing GymOS password to accept this invitation.'
+            : 'Create and confirm a password below. You’ll be signed in and taken to the gym dashboard after setup.'}
         </p>
         <form onSubmit={submit} className="space-y-3">
           <Field label="Your name">
@@ -112,7 +119,7 @@ export function AcceptInvite({ fromHash = false }: { fromHash?: boolean }) {
           </label>
           {error && <ErrorBox error={error} />}
           <Button type="submit" loading={busy} disabled={!accept} className="w-full">
-            Accept and open dashboard
+            {p.hasAccount ? 'Accept and open dashboard' : 'Set password and open dashboard'}
           </Button>
         </form>
       </Card>

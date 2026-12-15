@@ -25,7 +25,7 @@ export const TEMPLATES: Record<string, (v: Record<string, string | number>) => {
   otp: (v) => ({ body: `${v.code} is your GymOS login code. It expires in 5 minutes. Do not share it.` }),
   invitation: (v) => ({
     subject: `You're invited to manage ${v.gymName} on GymOS`,
-    body: `Hi ${v.name},\n\nYou've been invited to ${v.gymName} on GymOS as ${v.role}.\nAccept within 72 hours: ${v.link}\n\nIf you didn't expect this, ignore this message.`,
+    body: `Hi ${v.name},\n\nYou've been invited to ${v.gymName} on GymOS as ${v.role}. Open the link to set up your password and accept the invitation. If you already have a GymOS account, use your existing password.\n\nComplete setup within 72 hours: ${v.link}\n\nIf you didn't expect this, ignore this message.`,
   }),
   password_reset: (v) => ({ subject: 'Reset your GymOS password', body: `This link expires in 30 minutes: ${v.link}` }),
   membership_assigned: (v) => ({

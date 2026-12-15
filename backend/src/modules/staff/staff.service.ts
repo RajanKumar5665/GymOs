@@ -25,11 +25,11 @@ export interface InvitationToSend {
 }
 
 export function invitationUrl(slug: string, token: string) {
-  return `${config.tenantWebUrl(slug)}/invite/${token}`;
+  return `${config.tenantWebUrl(slug)}/admin/invite/${token}`;
 }
 
 function tenantInvitationUrl(slug: string, hostname: string, token: string) {
-  const url = new URL(config.tenantWebUrl(slug, hostname) + '/invite');
+  const url = new URL(config.tenantWebUrl(slug, hostname) + '/admin/invite');
   url.hash = new URLSearchParams({ token }).toString();
   return url.toString();
 }
