@@ -320,6 +320,9 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
   const hostname = t.domain?.hostname;
   const sharedUrl = sharedGymUrl(t.slug, hostname, t.domain?.kind);
   const hostUrl = sharedUrl ?? (hostname?.endsWith('.localhost') ? `http://${hostname}${port}` : `https://${hostname}`);
+  const memberPortalUrl = hostname
+    ? `${new URL('/member-app/', hostUrl).toString()}?gym=${encodeURIComponent(t.gymCode)}`
+    : null;
 
   return (
     <>
@@ -405,11 +408,28 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
         >
           {hostname && (
             <div className="mb-4 rounded-xl bg-stone-100 p-3 text-sm">
-              {sharedUrl && <p className="mb-3">Share this gym link<br /><a href={sharedUrl} className="break-all text-brand-700 underline">{sharedUrl}</a></p>}
+              {sharedUrl && (
+                <p className="mb-3">
+                  Gym homepage for members and staff
+                  <br />
+                  <a href={sharedUrl} className="break-all text-brand-700 underline">
+                    {sharedUrl}
+                  </a>
+                </p>
+              )}
+              {memberPortalUrl && (
+                <p className="mb-3">
+                  Member portal (opens member sign-in and pre-fills this gym)
+                  <br />
+                  <a href={memberPortalUrl} className="break-all text-brand-700 underline">
+                    {memberPortalUrl}
+                  </a>
+                </p>
+              )}
               <div className="font-semibold">Gym admin sign-in</div>
               <div className="my-1 break-all">{hostUrl}/admin</div>
               <p className="text-xs text-stone-600">
-                Invitations work only at this address. The super admin manages this gym and its staff.
+                For a first-time owner, use Send WhatsApp invite. The personal invitation opens account setup. Existing staff can use the sign-in address above.
               </p>
             </div>
           )}

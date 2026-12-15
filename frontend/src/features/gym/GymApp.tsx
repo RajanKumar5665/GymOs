@@ -84,10 +84,11 @@ export default function GymApp({ slug }: { slug: string }) {
     <BrowserRouter basename={gymPath + (inAdmin ? '/admin' : '/')}>
       <Routes>
         <Route path="/kiosk" element={<KioskScreen />} />
+        <Route path="/invite" element={<AcceptInvite fromHash />} />
         <Route path="/invite/:token" element={<AcceptInvite />} />
         <Route
           path="/reset-password"
-          element={resetToken ? <ResetStaffPassword token={resetToken} /> : <AcceptInvite fromResetLink />}
+          element={resetToken ? <ResetStaffPassword token={resetToken} /> : <AcceptInvite fromHash />}
         />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="*" element={<Authed slug={slug} />} />
@@ -112,7 +113,7 @@ function Authed({ slug }: { slug: string }) {
       setMe(null);
     });
     (async () => {
-      if (await tryRefresh()) await reload().catch(() => setMe(null));
+      if (session.token || (await tryRefresh())) await reload().catch(() => setMe(null));
       setBooting(false);
     })();
   }, [cache, reload]);

@@ -100,7 +100,7 @@ describe('platform onboarding and portal boundaries', () => {
     const first = new URL((await invite()).body.data.devInviteUrl);
     const second = new URL((await invite()).body.data.devInviteUrl);
     expect(second.hostname).toBe(host);
-    expect(second.pathname).toBe('/admin/reset-password');
+    expect(second.pathname).toBe('/invite');
     const inviteToken = (url: URL) => new URLSearchParams(url.hash.slice(1)).get('token');
     const password = 'TestingPassword#1';
     const acceptance = (invite: URL, tenantHost = host) =>
@@ -110,7 +110,12 @@ describe('platform onboarding and portal boundaries', () => {
         .send({ token: inviteToken(invite), fullName: input.ownerName, password, acceptTerms: true });
     expect((await acceptance(first)).status).toBeGreaterThanOrEqual(400);
     await acceptance(second, 'vendor.localhost').expect(404);
-    await acceptance(second).expect(200);
+    const activated = await acceptance(second).expect(200);
+    expect(activated.body.data.passwordSet).toBe(true);
+    const invitationCookie = activated.headers['set-cookie']?.[0]?.split(';')[0];
+    expect(invitationCookie).toMatch(/^gymos_srt=/);
+    const resumed = await api().post('/api/v1/admin/auth/refresh').set('Host', host).set('Cookie', invitationCookie!).expect(200);
+    await api().get('/api/v1/admin/auth/me').set('Host', host).set('Authorization', 'Bearer ' + resumed.body.data.accessToken).expect(200);
     expect((await acceptance(second)).status).toBeGreaterThanOrEqual(400);
 
     const login = await api()

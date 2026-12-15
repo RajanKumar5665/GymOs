@@ -1,7 +1,6 @@
-import { gymPath } from '../../../lib/gym-path';
 ﻿import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { api, errorMessage, session } from '../../../lib/api';
 import { Button, Card, ErrorBox, Field, Input, Loading } from '../../../components/ui';
 
@@ -13,12 +12,14 @@ interface Preview {
   hasAccount: boolean;
 }
 
-export function AcceptInvite({ fromResetLink = false }: { fromResetLink?: boolean }) {
+export function AcceptInvite({ fromHash = false }: { fromHash?: boolean }) {
+  const navigate = useNavigate();
   const route = useParams();
-  const token = fromResetLink ? new URLSearchParams(window.location.hash.slice(1)).get('token') : route.token;
+  const token = fromHash ? new URLSearchParams(window.location.hash.slice(1)).get('token') : route.token;
   const preview = useQuery({
     queryKey: ['invite', token],
     queryFn: () => api.get<Preview>(`/admin/auth/invitations/${encodeURIComponent(token ?? '')}`),
+    enabled: Boolean(token),
     retry: false,
   });
   const [fullName, setFullName] = useState('');
@@ -28,6 +29,12 @@ export function AcceptInvite({ fromResetLink = false }: { fromResetLink?: boolea
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  if (!token)
+    return (
+      <main className="p-6">
+        Open the complete invitation sent by your gym, including the invitation code in the link.
+      </main>
+    );
   if (preview.isLoading) return <Loading />;
   if (preview.error) {
     return (
@@ -49,9 +56,14 @@ export function AcceptInvite({ fromResetLink = false }: { fromResetLink?: boolea
     setBusy(true);
     setError(null);
     try {
-      await api.post('/admin/auth/set-password', { token, fullName: name, password, acceptTerms: accept });
-      session.set(null);
-      window.location.replace(gymPath + '/admin');
+      const result = await api.post<{ accessToken: string }>('/admin/auth/set-password', {
+        token,
+        fullName: name,
+        password,
+        acceptTerms: accept,
+      });
+      session.set(result.accessToken);
+      navigate('/admin', { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -100,7 +112,7 @@ export function AcceptInvite({ fromResetLink = false }: { fromResetLink?: boolea
           </label>
           {error && <ErrorBox error={error} />}
           <Button type="submit" loading={busy} disabled={!accept} className="w-full">
-            Accept invitation
+            Accept and open dashboard
           </Button>
         </form>
       </Card>

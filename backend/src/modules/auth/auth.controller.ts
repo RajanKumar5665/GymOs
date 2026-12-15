@@ -47,12 +47,12 @@ export function memberEnrollmentSession<T extends AuthTokens>(req: Request, res:
   return rest;
 }
 
-function sendSession(req: Request, res: Response, s: IssuedSession) {
+function sendSession(req: Request, res: Response, s: IssuedSession, extra: { passwordSet?: boolean } = {}) {
   const { refreshToken, ...tokens } = s.tokens;
   const cookie = identityCookie(req);
   const native = cookie.portal === 'MEMBER' && isMobile(req);
   if (!native) res.cookie(cookie.name, refreshToken, cookieOpts(cookie.path, config.REFRESH_TOKEN_TTL_DAYS));
-  ok(res, { ...tokens, ...(native ? { refreshToken } : {}), tenants: s.tenants, selectedTenantId: s.selectedTenantId });
+  ok(res, { ...extra, ...tokens, ...(native ? { refreshToken } : {}), tenants: s.tenants, selectedTenantId: s.selectedTenantId });
 }
 
 function staffHost(req: Request) {
@@ -133,8 +133,8 @@ export const authController = {
   },
 
   async setPassword(req: Request, res: Response) {
-    await authService.acceptInvitation(req.body.token, req.body, requestMeta(req), staffHost(req).id);
-    ok(res, { passwordSet: true });
+    const session = await authService.acceptInvitation(req.body.token, req.body, requestMeta(req), staffHost(req).id);
+    sendSession(req, res, session, { passwordSet: true });
   },
 
   async forgotPassword(req: Request, res: Response) {
