@@ -1,12 +1,5 @@
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  createHmac,
-  randomBytes,
-  randomInt,
-  timingSafeEqual,
-} from 'node:crypto';
+import { createDecipheriv, createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { encryptWithKey } from './encrypt-value';
 import { config } from '../config';
 
 /** URL-safe random token (default 32 bytes = 256 bits). */
@@ -48,11 +41,7 @@ const KEY = Buffer.from(config.ENCRYPTION_KEY, 'hex');
 const VERSION = 'v1';
 
 export function encrypt(plain: string): string {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', KEY, iv);
-  const enc = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return [VERSION, iv.toString('base64url'), tag.toString('base64url'), enc.toString('base64url')].join('.');
+  return encryptWithKey(plain, KEY);
 }
 
 export function decrypt(payload: string): string {

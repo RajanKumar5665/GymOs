@@ -68,6 +68,7 @@ class ConsoleProvider implements MessagingProvider {
 
 export class WhatsAppProvider implements MessagingProvider {
   async send(message: OutboundMessage) {
+    if (!whatsappInvoice.configured()) throw new Error('WhatsApp is not configured');
     if (
       message.channel !== 'WHATSAPP' ||
       !/^\+[1-9]\d{7,14}$/.test(message.to) ||

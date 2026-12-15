@@ -61,13 +61,37 @@ import { tenantLookup } from './modules/platform/tenant-lookup.repo';
 export function buildApiRouter(): Router {
   const api = Router();
   api.get('/health', publicRoute(), (_req, res) => {
-    res.json({ data: { ok: true } });
+    res.json({
+      data: {
+        ok: true,
+        ...(config.isProd ? { configured: true, whatsappConfigured: Boolean(config.WHATSAPP_ACCESS_TOKEN) } : {}),
+      },
+    });
   });
 
   api.get('/ready', publicRoute(), async (_req, res) => {
     try {
       const probe = { text: 'SELECT 1 FROM platform.tenants LIMIT 0', query_timeout: 3000 };
-      await Promise.all([getPool(), getVendorPool()].map((pool) => pool.query({ ...probe })));
+      const checks = await Promise.all(
+        [getPool(), getVendorPool()].map((pool) =>
+          pool.query({
+            ...probe,
+            text: config.isProd
+              ? "SELECT current_user AS login, rolsuper OR rolbypassrls AS elevated FROM pg_roles WHERE rolname=current_user AND has_table_privilege(current_user, 'platform.tenants', 'SELECT')"
+              : probe.text,
+          }),
+        ),
+      );
+      if (
+        config.isProd &&
+        checks.some(
+          (result, index) =>
+            result.rows[0]?.elevated !== false || result.rows[0]?.login !== ['gymos_app', 'gymos_vendor'][index],
+        )
+      ) {
+        res.status(503).json({ data: { ok: false } });
+        return;
+      }
       const ready =
         !config.isProd ||
         config.apiOnly ||

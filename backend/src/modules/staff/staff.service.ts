@@ -66,6 +66,8 @@ export const staffService = {
     },
     invitedBy: { type: 'VENDOR' | 'USER' | 'SYSTEM'; id: string | null },
   ) {
+    if (config.isProd && !config.WHATSAPP_ACCESS_TOKEN)
+      throw new AppError('SERVICE_UNAVAILABLE', 'Configure WhatsApp before sending invitations.');
     const token = randomToken();
     await staffRepo.revokePendingInvitations(db, tenantId, input.email);
     const inv = await staffRepo.insertInvitation(db, {

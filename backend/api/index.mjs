@@ -23,12 +23,6 @@ export default async function handler(req, res) {
     env.JWT_ACCESS_SECRET,
     env.QR_SECRET,
     env.ENCRYPTION_KEY,
-    env.WHATSAPP_ACCESS_TOKEN,
-    env.WHATSAPP_PHONE_NUMBER_ID,
-    env.WHATSAPP_APP_SECRET,
-    env.WHATSAPP_VERIFY_TOKEN,
-    env.WHATSAPP_GRAPH_VERSION,
-    env.WHATSAPP_INVOICE_TEMPLATE,
   ].every((value) => value && !/REPLACE_ME|\.invalid\b/i.test(value));
   if (!configured) {
     if (path === '/api/v1/public/portal' && env.VENDOR_WEB_URL && env.APP_BASE_DOMAIN) {
@@ -51,6 +45,18 @@ export default async function handler(req, res) {
     return;
   }
   env.NODE_ENV = 'production';
+  // Provisioning can finish before Meta approves the WhatsApp sender.
+  const sender = [
+    'WHATSAPP_ACCESS_TOKEN',
+    'WHATSAPP_PHONE_NUMBER_ID',
+    'WHATSAPP_APP_SECRET',
+    'WHATSAPP_VERIFY_TOKEN',
+    'WHATSAPP_GRAPH_VERSION',
+    'WHATSAPP_INVOICE_TEMPLATE',
+  ];
+  if (sender.some((key) => !env[key] || /REPLACE_ME|CHANGE_ME/i.test(env[key]))) {
+    for (const key of sender) delete env[key];
+  }
   const host = req.headers.host;
   if (!routed && host && [env.VERCEL_PROJECT_PRODUCTION_URL, env.VERCEL_URL].includes(host))
     req.headers.host = 'api.' + env.APP_BASE_DOMAIN;

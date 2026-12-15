@@ -35,10 +35,12 @@ GitHub main deploys two projects. Add production variables only in each project'
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-3. In a protected release environment with production variables loaded, create the first platform operator once using backend/src/scripts/create-vendor-admin.ts. Use the script's default SUPER_ADMIN role and enroll MFA. The operator manages gyms. Each gym owner has the OWNER role restricted to that gym. Never issue a platform SUPER_ADMIN account to a gym owner.
+3. On the configured Windows PC, run create-operator.cmd from the repository root under the same Windows account. It reads backend/.env.operator.dpapi (private, machine-specific, never commit). Keep a secure backup of the production ENCRYPTION_KEY. On another machine use a protected environment with the matching production secrets and backend/src/scripts/create-vendor-admin.ts. For the Windows wizard paste only the Neon production neondb connection URL for gymos_vendor at its hidden prompt. Enter your details, enroll the setup key in an authenticator, verify the current code and type CREATE. The wizard refuses a second operator. The operator manages gyms. Each gym owner has the OWNER role restricted to that gym. Never issue a platform SUPER_ADMIN account to a gym owner.
 4. Run the queue worker separately from the API, using the same runtime secrets and `node dist/worker.js` from a built backend on a persistent Node host. Scheduled messages, invoice dispatch and retention jobs need it. The interactive operator onboarding flow creates the gym directly.
 
 ### WhatsApp
+
+Operator setup can proceed without Meta. OTP and invitations require a configured WhatsApp sender.
 
 Use your Meta phone number ID, access token, app secret, webhook verification token and supported Graph version such as v27.0. Use approved template names and matching language. OTP needs an authentication template with the same code in the body and copy button. Invitation parameters are name, gym, role and link. Password reset has one link. Register the webhook at `https://gymos-api-rajan5665.vercel.app/api/v1/webhooks/whatsapp`. No SMS or email delivery account is used. Email can still identify a staff login. Users without a verified phone cannot receive password reset links.
 

@@ -130,6 +130,9 @@ async function invitedIdentity(
 export const authService = {
   /** Send a 6-digit login code by WhatsApp. Returns the code only when DEV_EXPOSE_OTP=true. */
   async requestOtp(phone: string, meta: RequestMeta): Promise<{ sent: true; devCode?: string }> {
+    if (config.isProd && !config.WHATSAPP_ACCESS_TOKEN) {
+      throw new AppError('SERVICE_UNAVAILABLE', 'WhatsApp sign-in is not configured yet.');
+    }
     const code = randomDigits(6);
     await withPlatform(async (db) => {
       if ((await authRepo.countRecentOtps(db, phone, 10)) >= OTP_MAX_PER_10_MIN) {

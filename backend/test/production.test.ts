@@ -18,6 +18,9 @@ it('checks production origins, secrets and messaging', () => {
     WHATSAPP_PHONE_NUMBER_ID: '1234567890',
   };
   expect(productionIssues(settings)).toEqual([]);
+  expect(
+    productionIssues({ ...settings, WHATSAPP_PHONE_NUMBER_ID: undefined, WHATSAPP_ACCESS_TOKEN: undefined }),
+  ).toEqual([]);
   for (const change of [
     { WEB_URL_TEMPLATE: 'https://{slug}.elsewhere.example' },
     { VENDOR_WEB_URL: 'http://vendor.fitness.example' },

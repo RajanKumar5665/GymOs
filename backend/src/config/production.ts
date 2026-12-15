@@ -31,8 +31,8 @@ export function productionIssues(env: Settings, apiOnly = false) {
     vendor.hostname.endsWith('.localhost')
   )
     issues.push('VENDOR_WEB_URL needs its own HTTPS hostname');
-  if (!env.WHATSAPP_PHONE_NUMBER_ID || !env.WHATSAPP_ACCESS_TOKEN)
-    issues.push('Configure WhatsApp Cloud API for delivery');
+  if (Boolean(env.WHATSAPP_PHONE_NUMBER_ID) !== Boolean(env.WHATSAPP_ACCESS_TOKEN))
+    issues.push('Configure both the WhatsApp sender and its access token');
   const secrets = [env.JWT_ACCESS_SECRET, env.QR_SECRET, env.ENCRYPTION_KEY, env.WHATSAPP_ACCESS_TOKEN].filter(
     (s): s is string => !!s,
   );
