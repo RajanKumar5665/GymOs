@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci --prefix ../backend && npm ci && npm ci --prefix ../mobile",
+  "buildCommand": "npm run build && npm --prefix ../mobile run build:web && cp -R ../mobile/dist/web dist/member-app",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/member-app/:path*",
+      "headers": [
+        { "key": "Permissions-Policy", "value": "camera=(self), geolocation=(self), microphone=()" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://gymos-api-rajan5665.vercel.app/api/:path*" },
+    { "source": "/member-app", "destination": "/member-app/index.html" },
+    { "source": "/member-app/:path*", "destination": "/member-app/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
