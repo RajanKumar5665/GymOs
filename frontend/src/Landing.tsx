@@ -18,9 +18,6 @@ export default function Landing() {
     queryFn: () => api.get<{ name: string } | null>('/public/gym'),
     retry: false,
   });
-  const vendorUrl = local
-    ? new URL('/vendor-console', 'http://vendor.localhost' + (port ? ':' + port : '')).href
-    : domain ? new URL('/vendor-console', domain.vendorOrigin).href : '/vendor-console';
 
   if (pathname === '/embed' && !gym.data) {
     return <main className="p-6">{gym.isLoading ? 'Loading gym…' : 'Gym information is unavailable.'}</main>;
@@ -74,17 +71,7 @@ export default function Landing() {
               </div>
             ) : (
               <>
-                <div>
-                  <h2 className="text-xl font-bold">Vendor console</h2>
-                  <p className="mt-1 text-sm text-slate-600">Manage gyms, plans and access.</p>
-                  <a
-                    className="mt-3 inline-block font-semibold text-brand-700 underline underline-offset-4"
-                    href={vendorUrl}
-                  >
-                    Open vendor console
-                  </a>
-                </div>
-                {(local || domain) && (
+                {(local || (domain && !domain.baseDomain.endsWith('.vercel.app'))) && (
                   <form
                     className="space-y-3 border-t border-slate-200 pt-6"
                     onSubmit={(event) => {

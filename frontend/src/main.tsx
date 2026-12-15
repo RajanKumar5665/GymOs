@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError } from './lib/api';
-import { detectSurface } from './lib/format';
+import { useQuery } from '@tanstack/react-query';
+import { api } from './lib/api';
 import { Loading } from './components/ui';
 import './index.css';
 
@@ -21,19 +22,44 @@ const queryClient = new QueryClient({
   },
 });
 
-const surface = detectSurface();
+function Portal() {
+  const { data, isLoading } = useQuery({
+    queryKey: ['portal'],
+    queryFn: () =>
+      api.get<{ operator: boolean; gym: string | null; base: boolean; configured: boolean }>('/public/portal'),
+    retry: false,
+  });
+  const path = window.location.pathname;
+  if (isLoading) return <Loading />;
+  if (data) {
+    if (/^\/vendor-console(?:\/|$)/.test(path) && data.operator) return <VendorApp />;
+    if (/^\/(admin|invite|kiosk)(?:\/|$)/.test(path) && data.gym) return <GymApp slug={data.gym} />;
+    if (path === '/' && data.operator && !data.base) {
+      window.location.replace('/vendor-console');
+      return <Loading />;
+    }
+    if ((path === '/' && (data.base || data.gym)) || (path === '/embed' && data.gym)) return <Landing />;
+  }
+  return (
+    <main className="grid min-h-screen place-items-center bg-slate-950 p-6 text-white">
+      <section className="max-w-md">
+        <p className="font-bold uppercase tracking-widest text-lime-300">GymOS</p>
+        <h1 className="my-4 text-3xl font-black">{data ? 'This portal is unavailable here' : 'Unable to connect'}</h1>
+        <p>
+          {data
+            ? 'Open the exact website address supplied by your gym or operator.'
+            : 'Check your connection and try again.'}
+        </p>
+      </section>
+    </main>
+  );
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <Suspense fallback={<Loading />}>
-        {surface.kind === 'vendor' ? (
-          <VendorApp />
-        ) : surface.kind === 'gym' ? (
-          <GymApp slug={surface.slug} />
-        ) : (
-          <Landing />
-        )}
+        <Portal />
       </Suspense>
     </QueryClientProvider>
   </StrictMode>,

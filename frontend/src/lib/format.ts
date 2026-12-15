@@ -37,19 +37,3 @@ export const titleCase = (s: string) =>
     .toLowerCase()
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase());
-
-/** Which surface this browser tab is: vendor.localhost, <gym>.localhost or the bare landing host. */
-export function detectSurface(): { kind: 'vendor' } | { kind: 'gym'; slug: string } | { kind: 'landing' } {
-  const host = window.location.hostname.toLowerCase();
-  const path = window.location.pathname;
-  const parts = host.split('.');
-  if (path === '/embed') return { kind: 'landing' };
-  if (/^\/vendor-console(?:\/|$)/.test(path)) return { kind: 'vendor' };
-  if (/^\/(admin|kiosk|invite)(?:\/|$)/.test(path)) return { kind: 'gym', slug: parts[0] ?? host };
-  if (parts.length >= 2) {
-    const sub = parts[0]!;
-    if (sub === 'vendor') return { kind: 'vendor' };
-    if (path !== '/' && sub !== 'www' && sub !== 'app') return { kind: 'gym', slug: sub };
-  }
-  return { kind: 'landing' };
-}

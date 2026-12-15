@@ -284,7 +284,7 @@ function MemberProgress({ memberId }: { memberId: string }) {
           </tr>
         ))}
       </Table>
-      <p className="mt-2 text-xs text-slate-500">Members log measurements from the mobile app.</p>
+      <p className="mt-2 text-xs text-slate-500">Members log measurements from the member web app.</p>
     </Card>
   );
 }

@@ -19,6 +19,7 @@ import { ScreenHeading } from './design/ScreenHeading';
 import { styles } from './design/theme';
 import { DesktopNavigation, FeatureMenu, TabBar, featureScreens, type Screen } from './design/navigation';
 import { Action, Input, Panel, ResourceError } from './components/MemberUi';
+import { InstallMember } from './components/InstallMember';
 import { useResource } from './lib/useResource';
 import { ActivityScreen } from './features/activity/ActivityScreen';
 import { CampaignInbox } from './features/campaigns/CampaignInbox';
@@ -186,6 +187,7 @@ function MemberApp() {
               </View>
             </View>
           )}
+          {(!activeGym || currentScreen === 'Home') && <InstallMember />}
           {error ? (
             <Text accessibilityRole="alert" style={styles.error}>
               {error}

@@ -7,13 +7,15 @@
   "headers": [
     {
       "source": "/member-app/:path*",
-      "headers": [
-        { "key": "Permissions-Policy", "value": "camera=(self), geolocation=(self), microphone=()" }
-      ]
+      "headers": [{ "key": "Permissions-Policy", "value": "camera=(self), geolocation=(self), microphone=()" }]
     }
   ],
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://gymos-api-rajan5665.vercel.app/api/:path*" },
+    {
+      "source": "/api/:path*",
+      "has": [{ "type": "header", "key": "host", "value": "(?<portal>[a-zA-Z0-9.-]+)" }],
+      "destination": "https://gymos-api-rajan5665.vercel.app/api/web/:portal/:path*"
+    },
     { "source": "/member-app", "destination": "/member-app/index.html" },
     { "source": "/member-app/:path*", "destination": "/member-app/index.html" },
     { "source": "/(.*)", "destination": "/index.html" }

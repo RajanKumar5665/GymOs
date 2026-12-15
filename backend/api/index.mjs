@@ -2,6 +2,16 @@
 let application;
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  const routed = req.url.match(/^\/api\/web\/([a-z0-9.-]{1,253})\/(v1\/.*)$/i);
+  if (routed) {
+    const host = routed[1].toLowerCase();
+    if (req.headers.origin && req.headers.origin !== 'https://' + host) {
+      res.writeHead(403);
+      return res.end();
+    }
+    req.headers.host = host;
+    req.url = '/api/' + routed[2];
+  }
   const path = req.url.split('?')[0];
   const env = process.env;
   const configured = [
@@ -21,6 +31,14 @@ export default async function handler(req, res) {
     env.WHATSAPP_INVOICE_TEMPLATE,
   ].every((value) => value && !/REPLACE_ME|\.invalid\b/i.test(value));
   if (!configured) {
+    if (path === '/api/v1/public/portal' && env.VENDOR_WEB_URL && env.APP_BASE_DOMAIN) {
+      const host = req.headers.host;
+      const operator = host === new URL(env.VENDOR_WEB_URL).hostname;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(
+        JSON.stringify({ data: { operator, gym: null, base: host === env.APP_BASE_DOMAIN, configured: false } }),
+      );
+    }
     const alive = path === '/api/v1/health' || path === '/';
     res.writeHead(alive ? 200 : 503, { 'Content-Type': 'application/json' });
     res.end(
@@ -34,7 +52,7 @@ export default async function handler(req, res) {
   }
   env.NODE_ENV = 'production';
   const host = req.headers.host;
-  if (host && [env.VERCEL_PROJECT_PRODUCTION_URL, env.VERCEL_URL].includes(host))
+  if (!routed && host && [env.VERCEL_PROJECT_PRODUCTION_URL, env.VERCEL_URL].includes(host))
     req.headers.host = 'api.' + env.APP_BASE_DOMAIN;
   application ??= import('../dist/app.js').then(({ createApp }) => createApp());
   return (await application)(req, res);

@@ -355,13 +355,11 @@ export const authService = {
     const inv = await authRepo.findInvitationByHash(platformDb(), sha256(token));
     if (!inv || inv.revokedAt || inv.consumedAt)
       throw new AppError('INVITATION_INVALID', 'This invitation link is not valid');
-    if (hostTenantId && inv.tenantId !== hostTenantId)
+    if (!hostTenantId || inv.tenantId !== hostTenantId)
       throw new AppError('INVITATION_INVALID', 'This invitation belongs to another gym');
     if (inv.expiresAt < new Date())
       throw new AppError('INVITATION_EXPIRED', 'This invitation has expired. Ask for a new one.');
     const tenant = await tenantLookup.byId(inv.tenantId);
-    if (tenant?.lifecycle && !hostTenantId)
-      throw new AppError('INVITATION_INVALID', 'Open this invitation on the gym website');
     const existing = await authRepo.findIdentityByEmail(platformDb(), inv.email);
     return {
       gymName: tenant?.name ?? '',
@@ -381,7 +379,7 @@ export const authService = {
   ): Promise<IssuedSession> {
     const hash = sha256(token);
     const peek = await authRepo.findInvitationByHash(platformDb(), hash);
-    if (!peek || (hostTenantId && peek.tenantId !== hostTenantId))
+    if (!peek || !hostTenantId || peek.tenantId !== hostTenantId)
       throw new AppError('INVITATION_INVALID', 'This invitation link is not valid');
 
     return withTenant(peek.tenantId, async (db) => {
@@ -395,8 +393,6 @@ export const authService = {
       const tenant = await tenantLookup.byId(inv.tenantId);
       if (!tenant || !USABLE_STATUSES.includes(tenant.status))
         throw new AppError('FORBIDDEN', 'This gym is not available');
-      if (tenant.lifecycle && !hostTenantId)
-        throw new AppError('INVITATION_INVALID', 'Open this invitation on the gym website');
 
       // A dedicated user can safely be retried against the same durable identity after a control-plane failure.
       const identity = db.control

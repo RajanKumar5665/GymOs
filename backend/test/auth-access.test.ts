@@ -48,14 +48,28 @@ describe('auth', () => {
     const token = inv.body.data.devInviteUrl.split('/invite/')[1];
     const body = { fullName: 'New Owner', password: 'NewOwnerPass#1', acceptTerms: true };
     // The test owner identity already exists → must prove it with the existing password, never overwrite it.
-    const wrong = await api().post(`/api/v1/auth/invitations/${token}/accept`).send(body);
+    const invitation = '/api/v1/auth/invitations/' + token;
+    for (const host of ['localhost', 'vendor.localhost', (await createGym()).host]) {
+      expect((await api().get(invitation).set('Host', host)).body.error.code).toBe('INVITATION_INVALID');
+      expect(
+        (
+          await api()
+            .post(invitation + '/accept')
+            .set('Host', host)
+            .send(body)
+        ).body.error.code,
+      ).toBe('INVITATION_INVALID');
+    }
+    const wrong = await api().post(`/api/v1/auth/invitations/${token}/accept`).set('Host', gym.host).send(body);
     expect(wrong.body.error.code).toBe('INVALID_CREDENTIALS');
     const right = await api()
       .post(`/api/v1/auth/invitations/${token}/accept`)
+      .set('Host', gym.host)
       .send({ ...body, password: 'StaffTestPass#1' });
     expect(right.status).toBe(200);
     const reuse = await api()
       .post(`/api/v1/auth/invitations/${token}/accept`)
+      .set('Host', gym.host)
       .send({ ...body, password: 'StaffTestPass#1' });
     expect(reuse.body.error.code).toBe('INVITATION_INVALID');
   });

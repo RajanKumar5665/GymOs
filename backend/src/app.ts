@@ -79,6 +79,14 @@ export function buildApiRouter(): Router {
       res.status(503).json({ data: { ok: false } });
     }
   });
+  api.get('/public/portal', publicRoute(), (req, res) => {
+    ok(res, {
+      operator: req.isVendorHost,
+      gym: req.hostTenant?.slug ?? null,
+      base: req.headers.host?.split(':')[0] === config.APP_BASE_DOMAIN,
+      configured: true,
+    });
+  });
   api.get('/public/config', publicRoute(), (_req, res) => {
     ok(res, { baseDomain: config.APP_BASE_DOMAIN, vendorOrigin: new URL(config.VENDOR_WEB_URL).origin });
   });
@@ -203,6 +211,15 @@ export function createApp() {
   app.use('/api', apiLimiter);
   app.use(resolveTenantFromHost);
 
+  app.use(['/api/v1/vendor', '/api/v1/platform', '/vendor-console'], (req, res, next) => {
+    if (!req.isVendorHost)
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Use the operator console address.' } });
+    next();
+  });
+  app.use(['/admin', '/invite', '/kiosk'], (req, res, next) => {
+    if (!req.hostTenant) return res.status(404).send('Use the registered gym address.');
+    next();
+  });
   app.use('/api/v1', buildApiRouter());
   if (config.apiOnly) {
     app.use(notFoundHandler);

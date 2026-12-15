@@ -12,7 +12,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "build": "expo export --output-dir dist/native",
-    "build:web": "expo export --platform web --output-dir dist/web",
+    "build:web": "expo export --platform web --output-dir dist/web && node scripts/package-web.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
