@@ -48,6 +48,7 @@ export const CoachingPlanInput = z
         .array(
           z.strictObject({
             name,
+            day: z.number().int().min(1).max(7).optional(),
             foods: z.string().trim().min(2).max(500),
             kcal: z.number().min(0).max(3500),
             proteinG: z.number().min(0).max(300),
@@ -56,7 +57,7 @@ export const CoachingPlanInput = z
           }),
         )
         .min(1)
-        .max(12),
+        .max(28),
       instructions,
     }),
     z.strictObject({
@@ -146,7 +147,7 @@ export const DietJournalInput = z.discriminatedUnion('kind', [
     kind: z.literal('MEAL'),
     date: isoDate,
     planId: uuid,
-    meal: z.number().int().min(0).max(11),
+    meal: z.number().int().min(0).max(27),
     eaten: z.boolean(),
   }),
   z.strictObject({ kind: z.literal('FOOD'), date: isoDate, foodId: uuid, servings: z.number().min(0).max(30) }),

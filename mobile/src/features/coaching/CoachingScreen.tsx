@@ -100,6 +100,7 @@ function TrainingPlans({ path }: { path: string }) {
 
 function MemberCoaching({ path, module }: { path: string; module: 'workouts' | 'diet' }) {
   const [date, setDate] = useState('');
+  const [weekMessage, setWeekMessage] = useState('');
   const [personal, setPersonal] = useState(false);
   const journal = useResource<CoachingJournal<Entry>>(path + '/journal' + (date ? '?date=' + date : ''));
   const plans = useResource<CoachingPlan[]>(path + (date ? '?date=' + date : ''));
@@ -154,6 +155,39 @@ function MemberCoaching({ path, module }: { path: string; module: 'workouts' | '
           </>
         )}
       </Panel>
+      {day === today && (
+        <Panel title="Start a 7-day plan">
+          <Text style={styles.subtitle}>
+            {module === 'diet' ? 'Vegetarian Indian meals · 4 per day' : 'Strength, movement and rest days'} · Starts
+            today
+          </Text>
+          <View style={styles.quickActions}>
+            {(['BEGINNER', 'GAIN', 'LOSS'] as const).map((goal) => (
+              <Action
+                key={goal}
+                title={goal === 'BEGINNER' ? 'Beginner' : goal === 'GAIN' ? 'Weight gain' : 'Weight loss'}
+                disabled={changes.busy}
+                onPress={() => {
+                  setWeekMessage('');
+                  void changes.run(async () => {
+                    const result = await request<{ alreadyAssigned: boolean }>(path + '/weekly', { goal });
+                    setWeekMessage(
+                      result.alreadyAssigned ? 'This plan is already active.' : 'Your 7-day plan is ready.',
+                    );
+                    plans.reload();
+                  });
+                }}
+              />
+            ))}
+          </View>
+          {!!weekMessage && <Text accessibilityLiveRegion="polite">{weekMessage}</Text>}
+          {!!changes.error && (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {changes.error}
+            </Text>
+          )}
+        </Panel>
+      )}
       {module === 'workouts' && (
         <>
           <Action
@@ -214,6 +248,7 @@ function MemberCoaching({ path, module }: { path: string; module: 'workouts' | '
               onPress={() =>
                 void changes.run(async () => {
                   await request(path + '/' + plan.id + '/archive', {}, 'POST');
+                  setWeekMessage('');
                   plans.reload();
                 })
               }
@@ -221,7 +256,7 @@ function MemberCoaching({ path, module }: { path: string; module: 'workouts' | '
           )}
         </Panel>
       ))}
-      {changes.error && (
+      {day !== today && changes.error && (
         <Text accessibilityRole="alert" style={styles.error}>
           {changes.error}
         </Text>
@@ -245,6 +280,28 @@ function MemberCoaching({ path, module }: { path: string; module: 'workouts' | '
   );
 }
 
+function WeekDays({ day, select }: { day: number; select: (day: number) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      {[1, 2, 3, 4, 5, 6, 7].map((value) => (
+        <Pressable
+          key={value}
+          accessibilityRole="button"
+          accessibilityLabel={'Day ' + value}
+          accessibilityState={{ selected: day === value }}
+          onPress={() => select(value)}
+          style={[
+            styles.tab,
+            { backgroundColor: '#edf1eb', justifyContent: 'center', alignItems: 'center', minWidth: 38 },
+            day === value && styles.activeTab,
+          ]}
+        >
+          <Text style={day === value ? styles.activeTabText : styles.tabText}>{value}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
 function WorkoutDetails({
   plan,
   date,
@@ -260,22 +317,15 @@ function WorkoutDetails({
   const [day, setDay] = useState(initialDay);
   if (plan.details.kind !== 'WORKOUT') return null;
   const exercises = plan.details.exercises;
+  const weekly = 'weeklyGoal' in plan.details;
   const scheduledDays = [...new Set(exercises.map((exercise) => exercise.day))].sort((a, b) => a - b);
   return (
     <>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {scheduledDays.map((value) => (
-          <Pressable
-            key={value}
-            onPress={() => setDay(value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: value === day }}
-            style={value === day ? styles.button : styles.input}
-          >
-            <Text style={value === day ? styles.buttonText : styles.subtitle}>Day {value}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Text style={styles.title}>
+        Day {day}
+        {day === initialDay ? ' · Selected date' : ' · Preview'}
+      </Text>
+      <WeekDays day={day} select={setDay} />
       {!scheduledDays.includes(day) && (
         <Text style={styles.subtitle}>Rest day. Choose a workout day to view its exercises.</Text>
       )}
@@ -290,26 +340,27 @@ function WorkoutDetails({
               {!!item.instructions && <Text>{item.instructions}</Text>}
               {!!item.notes && <Text>{item.notes}</Text>}
               {item.videoUrl?.startsWith('https://') && <VideoLink url={item.videoUrl} />}
-              {Array.from({ length: item.sets }, (_, offset) => offset + 1).map((set) => (
-                <WorkoutSet
-                  key={set}
-                  previous={entries.find(
-                    (entry) => entry.planId === plan.id && entry.exercise === index && entry.set === set,
-                  )}
-                  onSave={(reps, weightKg) =>
-                    save({
-                      date,
-                      planId: plan.id,
-                      exercise: index,
-                      set,
-                      reps,
-                      weightKg,
-                    })
-                  }
-                  target={item.reps}
-                  set={set}
-                />
-              ))}
+              {(!weekly || day === initialDay) &&
+                Array.from({ length: item.sets }, (_, offset) => offset + 1).map((set) => (
+                  <WorkoutSet
+                    key={set}
+                    previous={entries.find(
+                      (entry) => entry.planId === plan.id && entry.exercise === index && entry.set === set,
+                    )}
+                    onSave={(reps, weightKg) =>
+                      save({
+                        date,
+                        planId: plan.id,
+                        exercise: index,
+                        set,
+                        reps,
+                        weightKg,
+                      })
+                    }
+                    target={item.reps}
+                    set={set}
+                  />
+                ))}
             </View>
           ),
       )}
@@ -385,27 +436,39 @@ function MealPlan({
   save: SaveEntry;
 }) {
   const change = useCoachingChange();
+  const currentDay = planDay(date, plan.startsOn);
+  const [day, setDay] = useState(currentDay);
   if (plan.details.kind !== 'DIET') return null;
-  const { meals, instructions } = plan.details;
+  const { meals: allMeals, instructions } = plan.details;
+  const weekly = allMeals.some((meal) => meal.day !== undefined);
+  const meals = allMeals.map((meal, index) => ({ ...meal, index })).filter((meal) => !meal.day || meal.day === day);
+  const preview = day !== currentDay;
   const eatenMeals = new Set(
     entries.flatMap((entry) => (entry.kind === 'MEAL' && entry.planId === plan.id && entry.eaten ? [entry.meal] : [])),
   );
-  const logged = meals.filter((_, index) => eatenMeals.has(index));
+  const logged = meals.filter((meal) => eatenMeals.has(meal.index));
   const kcal = meals.reduce((sum, meal) => sum + meal.kcal, 0);
   const protein = meals.reduce((sum, meal) => sum + meal.proteinG, 0);
   return (
     <>
       <Text style={styles.subtitle}>
-        Daily plan · {Math.round(kcal)} kcal · {Math.round(protein)} g protein
+        Day {day}
+        {preview ? ' · Preview' : ''} · {Math.round(kcal)} kcal · {Math.round(protein)} g protein
       </Text>
+      {weekly && <WeekDays day={day} select={setDay} />}
       {!!instructions && <Text>{instructions}</Text>}
-      <Text accessibilityLiveRegion="polite" style={styles.title}>
-        {logged.length} of {meals.length} meals eaten
-      </Text>
-      <Text style={styles.subtitle}>
-        {Math.round(logged.reduce((sum, meal) => sum + meal.kcal, 0))} kcal from planned meals logged
-      </Text>
-      {meals.map((meal, index) => {
+      {!preview && (
+        <>
+          <Text accessibilityLiveRegion="polite" style={styles.title}>
+            {logged.length} of {meals.length} meals eaten
+          </Text>
+          <Text style={styles.subtitle}>
+            {Math.round(logged.reduce((sum, meal) => sum + meal.kcal, 0))} kcal from planned meals logged
+          </Text>
+        </>
+      )}
+      {meals.map((meal) => {
+        const index = meal.index;
         const eaten = eatenMeals.has(index);
         return (
           <View key={index} style={styles.invoice}>
@@ -416,21 +479,23 @@ function MealPlan({
               {meal.carbsG !== undefined ? ' · ' + meal.carbsG + ' g carbs' : ''}
               {meal.fatG !== undefined ? ' · ' + meal.fatG + ' g fat' : ''}
             </Text>
-            <Action
-              title={eaten ? 'Meal logged · Undo' : 'Mark as eaten'}
-              disabled={change.busy}
-              onPress={() =>
-                void change.run(() =>
-                  save({
-                    kind: 'MEAL',
-                    date,
-                    planId: plan.id,
-                    meal: index,
-                    eaten: !eaten,
-                  }),
-                )
-              }
-            />
+            {!preview && (
+              <Action
+                title={eaten ? 'Meal logged · Undo' : 'Mark as eaten'}
+                disabled={change.busy}
+                onPress={() =>
+                  void change.run(() =>
+                    save({
+                      kind: 'MEAL',
+                      date,
+                      planId: plan.id,
+                      meal: index,
+                      eaten: !eaten,
+                    }),
+                  )
+                }
+              />
+            )}
           </View>
         );
       })}

@@ -113,6 +113,40 @@ export function MemberCoaching({ memberId, kind }: { memberId: string; kind: Pla
           </div>
         }
       >
+        {kind !== 'TRAINING' && (
+          <section className="mb-4 rounded-2xl bg-[#17201b] p-4 text-white">
+            <h3 className="font-bold">Assign a 7-day plan</h3>
+            <p className="my-2 text-sm text-stone-200">
+              {kind === 'DIET' ? 'Vegetarian Indian menu with four meals per day' : 'Strength, movement and rest days'}{' '}
+              · Starts today
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {(['BEGINNER', 'GAIN', 'LOSS'] as const).map((goal) => (
+                <button
+                  key={goal}
+                  type="button"
+                  disabled={changes.isPending}
+                  onClick={() => changes.mutate({ tail: '/weekly', body: { goal } })}
+                  className="rounded-xl bg-lime-300 px-4 py-3 text-sm font-bold text-stone-950 hover:bg-lime-200 disabled:opacity-60"
+                >
+                  {goal === 'BEGINNER' ? 'Beginner' : goal === 'GAIN' ? 'Weight gain' : 'Weight loss'}
+                </button>
+              ))}
+            </div>
+            {changes.isSuccess && changes.variables.tail === '/weekly' && (
+              <p role="status" className="mt-3 text-sm">
+                {(changes.data as { alreadyAssigned: boolean }).alreadyAssigned
+                  ? 'This plan is already active.'
+                  : '7-day plan assigned.'}
+              </p>
+            )}
+            {changes.error && changes.variables?.tail === '/weekly' && (
+              <div className="mt-3">
+                <ErrorBox error={changes.error} />
+              </div>
+            )}
+          </section>
+        )}
         {library.error && <ErrorBox error={library.error} />}
         {kind === 'WORKOUT' && library.data?.length === 0 && (
           <p className="mb-3 text-sm text-slate-600">Add an exercise to the library to build a workout plan.</p>
@@ -166,7 +200,9 @@ export function MemberCoaching({ memberId, kind }: { memberId: string; kind: Pla
             ))}
           </ul>
         )}
-        {changes.error && !adding && !replacing && !archive && !session && <ErrorBox error={changes.error} />}
+        {changes.error && changes.variables?.tail !== '/weekly' && !adding && !replacing && !archive && !session && (
+          <ErrorBox error={changes.error} />
+        )}
         {changes.isSuccess && changes.variables.tail.endsWith('/template') && <p role="status">Template saved.</p>}
       </Card>
       <Modal
@@ -298,6 +334,28 @@ function PlanDetails({ plan }: { plan: CoachingPlan }) {
         {details.trainer} · {plan.usedSessions} / {details.totalSessions} used
       </p>
     );
+  if (details.kind === 'DIET' && details.meals.some((meal) => meal.day)) {
+    return (
+      <div className="mt-3 space-y-1">
+        <p className="mb-2 text-sm text-stone-600">{details.instructions}</p>
+        {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+          const meals = details.meals.filter((meal) => !meal.day || meal.day === day);
+          return (
+            <details key={day} className="rounded-lg bg-stone-50 p-2 text-sm">
+              <summary className="cursor-pointer font-semibold">
+                Day {day} · {meals.length} meals · {Math.round(meals.reduce((sum, meal) => sum + meal.kcal, 0))} kcal
+              </summary>
+              {meals.map((meal, index) => (
+                <p key={index} className="mt-2">
+                  <strong>{meal.name}</strong> · {meal.foods} · {meal.kcal} kcal · {meal.proteinG} g protein
+                </p>
+              ))}
+            </details>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <ul className="mt-2 space-y-1 text-sm text-slate-600">
       {details.kind === 'WORKOUT'
@@ -386,6 +444,7 @@ function PlanForm({
                   ...base,
                   instructions: data.get('instructions'),
                   meals: rows.map((row) => ({
+                    day: Number(data.get('mealDay-' + row)) || undefined,
                     name: data.get('meal-' + row),
                     foods: data.get('foods-' + row),
                     kcal: Number(data.get('kcal-' + row)),
@@ -414,12 +473,7 @@ function PlanForm({
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Starts on">
-          <Input
-            type="date"
-            name="startsOn"
-            defaultValue={initial ? [initial.startsOn, todayISO()].sort()[1] : todayISO()}
-            required
-          />
+          <Input type="date" name="startsOn" defaultValue={initial?.startsOn ?? todayISO()} required />
         </Field>
         <Field label="Ends on">
           <Input type="date" name="endsOn" defaultValue={initial?.endsOn} required />
@@ -499,6 +553,16 @@ function PlanForm({
                 </>
               ) : (
                 <>
+                  <Field label="Schedule">
+                    <Select name={'mealDay-' + row} defaultValue={initialMeals[row]?.day ?? ''}>
+                      <option value="">Every day</option>
+                      {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+                        <option key={day} value={day}>
+                          Day {day}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
                   <Field label="Meal name">
                     <Input
                       name={'meal-' + row}
@@ -621,7 +685,7 @@ function PlanForm({
           <Button
             type="button"
             variant="secondary"
-            disabled={rows.length >= (kind === 'WORKOUT' ? 40 : 12)}
+            disabled={rows.length >= (kind === 'WORKOUT' ? 40 : 28)}
             onClick={() => {
               setRows([...rows, nextRow]);
               setNextRow(nextRow + 1);

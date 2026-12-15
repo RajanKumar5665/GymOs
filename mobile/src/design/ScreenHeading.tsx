@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
 import { styles } from './theme';
 
-export function ScreenHeading({ title }: { title: string }) {
+export function useEntrance(trigger: string) {
   const progress = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     let active = true;
@@ -33,7 +33,12 @@ export function ScreenHeading({ title }: { title: string }) {
       subscription?.remove();
       show();
     };
-  }, [title, progress]);
+  }, [trigger, progress]);
+  return progress;
+}
+
+export function ScreenHeading({ title }: { title: string }) {
+  const progress = useEntrance(title);
   return (
     <Animated.Text
       accessibilityRole="header"

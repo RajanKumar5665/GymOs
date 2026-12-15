@@ -70,6 +70,15 @@ export const coachingRepo = {
       [tenant, input.name, input.muscleGroup, input.instructions, input.videoUrl ?? null],
     );
   },
+  async activeWeek(db: Db, tenant: string, member: string, kind: PlanKind, today: string) {
+    await db.one(sql`SELECT id FROM gym.members WHERE tenant_id = $1 AND id = $2 FOR UPDATE`, [tenant, member]);
+    return db.maybeOne<{ id: string; goal: string }>(
+      sql`SELECT id, payload->>'weeklyGoal' AS goal FROM gym.coaching_plans
+      WHERE tenant_id=$1 AND member_id=$2 AND kind=$3 AND archived_at IS NULL
+      AND payload->>'weeklyGoal' IS NOT NULL AND $4::date BETWEEN starts_on AND ends_on LIMIT 1`,
+      [tenant, member, kind, today],
+    );
+  },
   plans(db: Db, tenant: string, member: string, kind: PlanKind, today: string | null) {
     return db.many<CoachingPlan>(
       sql`SELECT ${fields} FROM gym.coaching_plans p

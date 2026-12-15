@@ -9,6 +9,10 @@ export default function Landing() {
   const [error, setError] = useState('');
   const { hostname, port, pathname } = window.location;
   const local = hostname === 'localhost';
+  const { data: domain } = useQuery({
+    queryKey: ['public-domain'],
+    queryFn: () => api.get<{ baseDomain: string; vendorOrigin: string }>('/public/config'),
+  });
   const gym = useQuery({
     queryKey: ['public-gym'],
     queryFn: () => api.get<{ name: string } | null>('/public/gym'),
@@ -16,7 +20,7 @@ export default function Landing() {
   });
   const vendorUrl = local
     ? new URL('/vendor-console', 'http://vendor.localhost' + (port ? ':' + port : '')).href
-    : '/vendor-console';
+    : domain ? new URL('/vendor-console', domain.vendorOrigin).href : '/vendor-console';
 
   if (pathname === '/embed' && !gym.data) {
     return <main className="p-6">{gym.isLoading ? 'Loading gym…' : 'Gym information is unavailable.'}</main>;
@@ -80,7 +84,7 @@ export default function Landing() {
                     Open vendor console
                   </a>
                 </div>
-                {local && (
+                {(local || domain) && (
                   <form
                     className="space-y-3 border-t border-slate-200 pt-6"
                     onSubmit={(event) => {
@@ -90,7 +94,9 @@ export default function Landing() {
                         setError('Enter a valid gym subdomain, for example ironclub.');
                         return;
                       }
-                      window.location.assign('http://' + gymSlug + '.localhost' + (port ? ':' + port : '') + '/admin');
+                      const base = local ? 'localhost' + (port ? ':' + port : '') : domain?.baseDomain;
+                      if (base)
+                        window.location.assign((local ? 'http://' : 'https://') + gymSlug + '.' + base + '/admin');
                     }}
                   >
                     <label className="block text-xl font-bold" htmlFor="gym-subdomain">

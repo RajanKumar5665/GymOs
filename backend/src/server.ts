@@ -5,7 +5,7 @@ import { startWorker, stopWorker } from './jobs/worker';
 import { logger } from './lib/logger';
 
 const app = createApp();
-const server = app.listen(config.PORT, () => {
+const server = app.listen({ port: config.PORT, host: config.BIND_ADDRESS }, () => {
   logger.info(`🏋️  GymOS API listening on http://localhost:${config.PORT}/api/v1  (${config.NODE_ENV})`);
 });
 

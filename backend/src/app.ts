@@ -8,6 +8,7 @@ import express, { Router } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { config } from './config';
+import { getPool, getVendorPool } from './db/pool';
 import { logger } from './lib/logger';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { apiLimiter } from './middleware/rate-limit';
@@ -63,6 +64,24 @@ export function buildApiRouter(): Router {
     res.json({ data: { ok: true } });
   });
 
+  api.get('/ready', publicRoute(), async (_req, res) => {
+    try {
+      const probe = { text: 'SELECT 1 FROM platform.tenants LIMIT 0', query_timeout: 3000 };
+      await Promise.all([getPool(), getVendorPool()].map((pool) => pool.query({ ...probe })));
+      const ready =
+        !config.isProd ||
+        config.apiOnly ||
+        [config.WEB_DIST_DIR, config.MEMBER_WEB_DIST_DIR].every(
+          (dir) => !dir || existsSync(resolve(dir, 'index.html')),
+        );
+      res.status(ready ? 200 : 503).json({ data: { ok: ready } });
+    } catch {
+      res.status(503).json({ data: { ok: false } });
+    }
+  });
+  api.get('/public/config', publicRoute(), (_req, res) => {
+    ok(res, { baseDomain: config.APP_BASE_DOMAIN, vendorOrigin: new URL(config.VENDOR_WEB_URL).origin });
+  });
   api.use('/auth', authRouter);
   api.use('/vendor/auth', vendorAuthRouter);
   api.use('/vendor', vendorRouter);
@@ -185,6 +204,11 @@ export function createApp() {
   app.use(resolveTenantFromHost);
 
   app.use('/api/v1', buildApiRouter());
+  if (config.apiOnly) {
+    app.use(notFoundHandler);
+    app.use(errorHandler);
+    return app;
+  }
 
   const memberWeb = resolve(config.MEMBER_WEB_DIST_DIR);
   app.get(['/member-app', '/member-app/', '/member-app/index.html'], (req, res) => {

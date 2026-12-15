@@ -162,3 +162,8 @@
     padding: 14px;
   }
 }
+.class-banner::before {
+  background:
+    linear-gradient(90deg, #07110eee, transparent 90%),
+    url('./classes.jpg') 68% 30% / cover;
+}

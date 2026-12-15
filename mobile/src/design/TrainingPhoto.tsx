@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
-export function TrainingPhoto() {
+export function TrainingPhoto({ group = false }: { group?: boolean } = {}) {
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   const width = Math.max(frame.width, frame.height * 3);
   return (
@@ -13,7 +13,7 @@ export function TrainingPhoto() {
     >
       <Image
         accessible={false}
-        source={require('./training.jpg')}
+        source={group ? require('./classes.jpg') : require('./training.jpg')}
         resizeMode="cover"
         style={{ position: 'absolute', left: (frame.width - width) * 0.74, width, height: '100%' }}
       />

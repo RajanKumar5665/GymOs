@@ -14,6 +14,7 @@ import {
 import { tenantCtx } from '../../lib/context';
 import { created, ok, p, q, validate } from '../../lib/http';
 import { requireMember, requireModule, requirePermission, requireStaff } from '../../middleware/auth';
+import { weeklyGoals } from './weekly';
 import { coachingService as service } from './coaching.service';
 
 const MemberParam = z.object({ memberId: uuid });
@@ -143,6 +144,37 @@ for (const [module, kind] of [
     },
   );
   if (kind === 'TRAINING') continue;
+  const weeklyBody = z.strictObject({ goal: z.enum(weeklyGoals) });
+  staffCoachingRouter.post(
+    path + '/weekly',
+    ...gate,
+    validate({ params: MemberParam, body: weeklyBody }),
+    async (req, res) => {
+      created(res, await service.startWeek(tenantCtx(req), p<Member>(req).memberId, kind, req.body.goal));
+    },
+  );
+  memberCoachingRouter.post(
+    '/' + module + '/weekly',
+    requireMember,
+    requireModule(module),
+    validate({ body: weeklyBody }),
+    async (req, res) => {
+      const ctx = tenantCtx(req);
+      created(res, await service.startWeek(ctx, ctx.memberId!, kind, req.body.goal));
+    },
+  );
+  if (kind === 'DIET')
+    memberCoachingRouter.post(
+      '/diet/:id/archive',
+      requireMember,
+      requireModule('diet'),
+      validate({ params: IdParam }),
+      async (req, res) => {
+        const ctx = tenantCtx(req);
+        await service.archive(ctx, ctx.memberId!, 'DIET', p<{ id: string }>(req).id);
+        ok(res, { archived: true });
+      },
+    );
   staffCoachingRouter.put(
     path + '/:id',
     ...gate,

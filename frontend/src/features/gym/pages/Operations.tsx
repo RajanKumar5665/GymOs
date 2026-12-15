@@ -52,12 +52,37 @@ function BranchField() {
   );
 }
 
+const starterClasses = [
+  { name: 'Beginner strength', minutes: 30 },
+  { name: 'Beginner mobility', minutes: 20 },
+  { name: 'Beginner low-impact cardio', minutes: 25 },
+];
+
+function classEnd(start: string, minutes: number) {
+  if (!start) return '';
+  const end = new Date(start);
+  if (Number.isNaN(end.getTime())) return '';
+  end.setMinutes(end.getMinutes() + minutes);
+  return new Date(end.getTime() - end.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 export function ClassesPage() {
+  const [preset, setPreset] = useState<(typeof starterClasses)[number]>();
+  const [starts, setStarts] = useState('');
+  const [ends, setEnds] = useState('');
   const cache = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [cancel, setCancel] = useState<ClassSession | null>(null);
   const [roster, setRoster] = useState<ClassSession | null>(null);
   const sessions = useQuery({ queryKey: ['class-schedule'], queryFn: () => api.get<ClassSession[]>('/admin/classes') });
+  const active = sessions.data?.filter((item) => !item.cancelledAt) ?? [];
+  function schedule(template?: (typeof starterClasses)[number]) {
+    create.reset();
+    setPreset(template);
+    setStarts('');
+    setEnds('');
+    setAdding(true);
+  }
   const reservations = useQuery({
     queryKey: ['class-roster', roster?.id],
     queryFn: () => api.get<ClassReservation[]>('/admin/classes/' + roster!.id + '/roster'),
@@ -93,47 +118,89 @@ export function ClassesPage() {
       <PageHeader
         title="Classes"
         actions={
-          <Button
-            onClick={() => {
-              create.reset();
-              setAdding(true);
-            }}
-          >
+          <Button onClick={() => schedule()}>
             <LuCalendarPlus aria-hidden /> Schedule class
           </Button>
         }
       />
-      <Card>
+      <section className="floor-hero class-banner mb-5">
+        <div className="relative z-10">
+          <h2 className="text-xs font-bold uppercase tracking-widest text-lime-300">Group training</h2>
+          <div className="my-4 flex flex-wrap gap-6">
+            {[
+              [active.length, 'Sessions'],
+              [active.reduce((sum, c) => sum + c.bookedCount, 0), 'Booked'],
+              [active.reduce((sum, c) => sum + c.waitlistCount, 0), 'Waitlisted'],
+            ].map(([count, label]) => (
+              <div key={label}>
+                <strong className="block text-3xl font-extrabold">{count}</strong>
+                <span className="text-sm">{label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+      <h2 className="mb-3 text-lg font-bold">Schedule a beginner class</h2>
+      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        {starterClasses.map((template) => (
+          <button
+            type="button"
+            key={template.name}
+            className="floor-metric justify-between text-left motion-safe:hover:-translate-y-1"
+            onClick={() => schedule(template)}
+          >
+            <span className="min-w-0">
+              <strong className="block text-sm">{template.name}</strong>
+              <span className="text-sm text-stone-600">{template.minutes} min</span>
+            </span>
+            <LuCalendarPlus aria-hidden className="size-5 shrink-0 text-green-800" />
+          </button>
+        ))}
+      </div>
+      <Card title="Class schedule">
         {sessions.error ? (
           <ErrorBox error={sessions.error} />
         ) : sessions.isPending ? (
           <Loading />
         ) : (
-          <Table head={['Class', 'Time', 'Reservations', 'Status', '']} empty={!sessions.data.length}>
-            {sessions.data.map((item) => (
-              <tr key={item.id}>
-                <Td>
-                  <p className="font-semibold">{item.name}</p>
-                  <p className="text-xs text-slate-500">{item.branchName}</p>
-                </Td>
-                <Td>
-                  {formatDateTime(item.startsAt)} – {formatTime(item.endsAt)}
-                </Td>
-                <Td>
-                  {item.bookedCount} / {item.capacity}
-                  {item.waitlistCount > 0 && <p className="text-xs text-slate-500">{item.waitlistCount} waitlisted</p>}
-                </Td>
-                <Td>
-                  <Badge color={item.cancelledAt ? 'red' : 'green'}>
-                    {item.cancelledAt ? 'Cancelled' : 'Scheduled'}
-                  </Badge>
-                </Td>
-                <Td>
+          <div className="divide-y divide-stone-200">
+            {!sessions.data.length && (
+              <p className="py-4 text-sm text-stone-600">Choose a beginner class above or schedule a custom session.</p>
+            )}
+            {sessions.data.map((item) => {
+              const started = Date.parse(item.startsAt) <= Date.now();
+              return (
+                <article key={item.id} className="grid items-center gap-4 py-4 md:grid-cols-[2fr_1fr_auto]">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{item.name}</h3>
+                      <Badge color={item.cancelledAt ? 'red' : started ? 'blue' : 'green'}>
+                        {item.cancelledAt ? 'Cancelled' : started ? 'In progress' : 'Scheduled'}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-sm text-stone-600">
+                      {formatDateTime(item.startsAt)} – {formatTime(item.endsAt)} · {item.branchName}
+                    </p>
+                  </div>
+                  <div className="text-sm">
+                    <span>
+                      {item.bookedCount} / {item.capacity} booked
+                    </span>
+                    <div className="my-1.5 h-1.5 overflow-hidden rounded-full bg-stone-100">
+                      <div
+                        className="h-full rounded-full bg-lime-700 motion-safe:transition-all"
+                        style={{ width: Math.min(100, (100 * item.bookedCount) / item.capacity) + '%' }}
+                      />
+                    </div>
+                    {item.waitlistCount > 0 && (
+                      <span className="text-xs text-amber-800">{item.waitlistCount} waitlisted</span>
+                    )}
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     <Button variant="ghost" size="sm" onClick={() => setRoster(item)}>
                       Roster
                     </Button>
-                    {!item.cancelledAt && new Date(item.startsAt) > new Date() && (
+                    {!item.cancelledAt && !started && (
                       <Button
                         variant="secondary"
                         size="sm"
@@ -146,10 +213,10 @@ export function ClassesPage() {
                       </Button>
                     )}
                   </div>
-                </Td>
-              </tr>
-            ))}
-          </Table>
+                </article>
+              );
+            })}
+          </div>
         )}
       </Card>
       <Modal
@@ -167,15 +234,30 @@ export function ClassesPage() {
           }}
         >
           <Field label="Class name">
-            <Input name="name" required minLength={2} maxLength={100} />
+            <Input name="name" required minLength={2} maxLength={100} defaultValue={preset?.name} />
           </Field>
           <BranchField />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Starts">
-              <Input name="startsAt" type="datetime-local" required />
+              <Input
+                name="startsAt"
+                type="datetime-local"
+                value={starts}
+                onChange={(e) => {
+                  setStarts(e.target.value);
+                  if (preset) setEnds(classEnd(e.target.value, preset.minutes));
+                }}
+                required
+              />
             </Field>
             <Field label="Ends">
-              <Input name="endsAt" type="datetime-local" required />
+              <Input
+                name="endsAt"
+                type="datetime-local"
+                value={ends}
+                onChange={(e) => setEnds(e.target.value)}
+                required
+              />
             </Field>
           </div>
           <Field label="Capacity">

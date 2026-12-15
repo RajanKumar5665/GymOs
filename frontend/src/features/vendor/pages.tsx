@@ -129,6 +129,10 @@ export function TenantsPage({ canCreate }: { canCreate: boolean }) {
 type CreateForm = z.input<typeof TenantOnboardingInput>;
 
 export function CreateTenantPage() {
+  const { data: domain } = useQuery({
+    queryKey: ['public-domain'],
+    queryFn: () => api.get<{ baseDomain: string }>('/public/config'),
+  });
   const nav = useNavigate();
   const qc = useQueryClient();
   const plans = useQuery({ queryKey: ['v-plans'], queryFn: () => api.get<SubscriptionPlan[]>('/platform/plans') });
@@ -164,7 +168,7 @@ export function CreateTenantPage() {
             <Field
               label="Subdomain"
               error={err.slug?.message}
-              hint={slug ? `${slug}.gymos.in` : 'lowercase letters, numbers, hyphens'}
+              hint={slug && domain ? `${slug}.${domain.baseDomain}` : 'lowercase letters, numbers, hyphens'}
             >
               <Input {...form.register('slug')} placeholder="ironclub" />
             </Field>
@@ -306,8 +310,8 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
   if (error) return <ErrorBox error={errorMessage(error)} />;
   if (isLoading || !t) return <Loading />;
   const port = window.location.port ? `:${window.location.port}` : '';
-  const hostname = t.domain?.hostname ?? `${t.slug}.localhost`;
-  const hostUrl = hostname.endsWith('.localhost') ? `http://${hostname}${port}` : `https://${hostname}`;
+  const hostname = t.domain?.hostname;
+  const hostUrl = hostname?.endsWith('.localhost') ? `http://${hostname}${port}` : `https://${hostname}`;
 
   return (
     <>
@@ -315,9 +319,13 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
         title={t.name}
         subtitle={
           <>
-            <a className="text-brand-700 hover:underline" href={`${hostUrl}/admin`} target="_blank" rel="noreferrer">
-              {hostname}
-            </a>{' '}
+            {hostname ? (
+              <a className="text-brand-700 hover:underline" href={`${hostUrl}/admin`} target="_blank" rel="noreferrer">
+                {hostname}
+              </a>
+            ) : (
+              'Domain pending'
+            )}{' '}
             · gym code <b>{t.gymCode}</b>
           </>
         }

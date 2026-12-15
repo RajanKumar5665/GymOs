@@ -35,6 +35,60 @@ beforeAll(async () => {
 });
 
 describe('gym operations', () => {
+  it('offers a beginner week with simple meals, light sessions and rest days', async () => {
+    const person = await createMember(gym, 'Beginner');
+    const member = as(gym, await memberToken(gym, person.phone));
+    await member.post('/me/coaching/diet/weekly', { goal: 'BEGINNER' }).expect(201);
+    const diet = (await member.get('/me/coaching/diet').expect(200)).body.data[0];
+    expect(diet.details.meals).toHaveLength(28);
+    expect(diet.details.meals[0].foods).toContain('oats');
+    await as(gym, gym.ownerToken)
+      .post('/admin/coaching/workouts/members/' + person.id + '/weekly', { goal: 'BEGINNER' })
+      .expect(201);
+    const workout = (await member.get('/me/coaching/workouts').expect(200)).body.data[0];
+    expect(workout.details.exercises[1]).toMatchObject({ name: 'Chair squat', sets: 1, reps: 5 });
+    expect(workout.details.exercises.map((exercise: { day: number }) => exercise.day)).not.toContain(7);
+  });
+
+  it('starts seven-day plans once and preserves meal indexes when switching days', async () => {
+    const person = await createMember(gym, 'Weekly plans');
+    const member = as(gym, await memberToken(gym, person.phone));
+    const owner = as(gym, gym.ownerToken);
+    const date = todayInTenant('Asia/Kolkata');
+    const diet = '/me/coaching/diet';
+    const weekly = diet + '/weekly';
+    const create = () => member.post(weekly, { goal: 'GAIN' }).expect(201);
+    const [firstWeek, retry] = await Promise.all([create(), create()]);
+    const planId = firstWeek.body.data.id;
+    expect(retry.body.data.id).toBe(planId);
+    const plans = (await member.get(diet).expect(200)).body.data;
+    expect(plans).toHaveLength(1);
+    expect(plans[0]).toMatchObject({ personal: true, startsOn: date, endsOn: addDays(date, 6) });
+    expect(plans[0].details.meals).toHaveLength(28);
+    const meal = { kind: 'MEAL', planId, date, eaten: true };
+    await member.put(diet + '/journal', { ...meal, meal: 0 }).expect(200);
+    await member.put(diet + '/journal', { ...meal, meal: 27 }).expect(400);
+    await member.post(weekly, { goal: 'LOSS' }).expect(409);
+    await member.post(diet + '/' + planId + '/archive', {}).expect(200);
+    const path = '/admin/coaching/diet/members/' + person.id + '/weekly';
+    await as(gym, desk).post(path, { goal: 'LOSS' }).expect(403);
+    await owner.post(path, { goal: 'LOSS' }).expect(201);
+    const assigned = (await member.get(diet).expect(200)).body.data[0];
+    expect(assigned.personal).toBe(false);
+    expect(assigned.details.meals[0].kcal).toBeLessThan(plans[0].details.meals[0].kcal);
+    await member.post('/me/coaching/workouts/weekly', { goal: 'LOSS' }).expect(201);
+    const workout = (await member.get('/me/coaching/workouts').expect(200)).body.data[0];
+    expect(workout.details.exercises[0].name).toBe('Standing march');
+    const set = { date, planId: workout.id, set: 1, reps: 10, weightKg: 0 };
+    await member.put('/me/coaching/workouts/journal', { ...set, exercise: 0 }).expect(200);
+    await member.put('/me/coaching/workouts/journal', { ...set, exercise: 4 }).expect(400);
+    await member.post('/me/coaching/workouts/' + workout.id + '/archive', {}).expect(200);
+    await owner.post('/admin/coaching/workouts/members/' + person.id + '/weekly', { goal: 'GAIN' }).expect(201);
+    expect((await member.get('/me/coaching/workouts').expect(200)).body.data[0].details.exercises[0].name).toBe(
+      'Chair squat',
+    );
+  });
+
   it('enforces class permissions and serializes booking, waitlisting and promotion', async () => {
     const owner = as(gym, gym.ownerToken);
     const a = as(gym, first);

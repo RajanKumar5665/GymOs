@@ -1,0 +1,23 @@
+[Unit]
+Description=GymOS %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gymos
+Group=gymos
+WorkingDirectory=/srv/gymos/current/backend
+EnvironmentFile=/etc/gymos/runtime.env
+ExecStart=/usr/bin/node dist/%i.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

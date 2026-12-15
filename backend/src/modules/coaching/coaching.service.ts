@@ -13,7 +13,8 @@ import type {
 import { isUniqueViolation, withTenant, type Db } from '../../db/sql';
 import { displayIdentities } from '../../db/identity-display.repo';
 import { branchScope, type TenantCtx } from '../../lib/context';
-import { todayInTenant } from '../../lib/dates';
+import { starterExercises, weeklyPlan, type WeeklyGoal } from './weekly';
+import { addDays, diffDays, todayInTenant } from '../../lib/dates';
 import { AppError, notFound } from '../../lib/errors';
 import { membersService } from '../members/members.service';
 import { audit } from '../platform/audit.repo';
@@ -94,7 +95,7 @@ export const coachingService = {
     });
   },
   exercises(ctx: TenantCtx) {
-    return withTenant(ctx, (db) => repo.exercises(db, ctx.tenantId, null));
+    return withTenant(ctx, async (db) => [...(await repo.exercises(db, ctx.tenantId, null)), ...starterExercises]);
   },
   addExercise(ctx: TenantCtx, input: ExerciseInput) {
     return withTenant(ctx, async (db) => {
@@ -120,6 +121,41 @@ export const coachingService = {
       return repo.plans(db, ctx.tenantId, member, kind, ctx.kind === 'MEMBER' ? checkDate(ctx, date).date : null);
     });
   },
+  startWeek(ctx: TenantCtx, member: string, kind: 'WORKOUT' | 'DIET', goal: WeeklyGoal) {
+    return withTenant(ctx, async (db) => {
+      const target = await coachingMember(db, ctx, member);
+      if (target.status === 'ARCHIVED') throw new AppError('CONFLICT', 'This member is archived');
+      const startsOn = todayInTenant(ctx.timezone);
+      const current = await repo.activeWeek(db, ctx.tenantId, member, kind, startsOn);
+      if (current) {
+        if (current.goal !== goal)
+          throw new AppError('CONFLICT', 'A different weekly plan is active. Archive it first or wait until it ends.');
+        return { id: current.id, alreadyAssigned: true };
+      }
+      const personal = ctx.kind === 'MEMBER';
+      const name =
+        (goal === 'BEGINNER' ? 'Beginner' : goal === 'GAIN' ? 'Weight gain' : 'Weight loss') +
+        (kind === 'DIET' ? ' · 7-day meal plan' : ' · 7-day workout');
+      const details = { ...weeklyPlan(kind, goal), weeklyGoal: goal };
+      const plan = await repo.create(
+        db,
+        ctx.tenantId,
+        member,
+        ctx.userId,
+        { name, kind, startsOn, endsOn: addDays(startsOn, 6) },
+        details,
+        personal,
+      );
+      await audit(db, ctx.actor, {
+        tenantId: ctx.tenantId,
+        action: personal ? 'coaching.personal.create' : 'coaching.assign',
+        entityType: 'coaching_plan',
+        entityId: plan.id,
+        after: { member, kind, goal },
+      });
+      return { ...plan, alreadyAssigned: false };
+    });
+  },
   create(ctx: TenantCtx, member: string, kind: PlanKind, input: CoachingPlanInput, replaces?: string) {
     if (input.kind !== kind) throw new AppError('VALIDATION_FAILED', 'Plan type does not match this route');
     return withTenant(ctx, async (db) => {
@@ -142,6 +178,7 @@ export const coachingService = {
             )
           ).map((item) => [item.id, item]),
         );
+        for (const exercise of starterExercises) library.set(exercise.id, exercise);
         details = {
           kind: input.kind,
           exercises: input.exercises.map(({ exerciseId, ...entry }) => {
@@ -286,6 +323,8 @@ export const coachingService = {
       const plan = await activePlan(db, ctx, member, 'WORKOUT', input.planId, input.date);
       const exercise = plan.details.kind === 'WORKOUT' && plan.details.exercises[input.exercise];
       if (!exercise || input.set > exercise.sets) throw new AppError('VALIDATION_FAILED', 'Choose a set in the plan');
+      if ('weeklyGoal' in plan.details && exercise.day !== (diffDays(plan.startsOn, input.date) % 7) + 1)
+        throw new AppError('VALIDATION_FAILED', 'Choose an exercise scheduled for this date');
       return repo.saveEntry(
         db,
         ctx.tenantId,
@@ -304,6 +343,8 @@ export const coachingService = {
         const plan = await activePlan(db, ctx, member, 'DIET', input.planId, input.date);
         const meal = plan.details.kind === 'DIET' && plan.details.meals[input.meal];
         if (!meal) throw notFound('Meal');
+        if (meal.day && meal.day !== (diffDays(plan.startsOn, input.date) % 7) + 1)
+          throw new AppError('VALIDATION_FAILED', 'Choose a meal scheduled for this date');
         return repo.saveEntry<DietJournalEntry>(
           db,
           ctx.tenantId,

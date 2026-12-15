@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { databaseConnections, dedicatedProvisioningUrl } from './database';
+import { productionIssues } from './production';
 
 const pgUrl = z.url({ protocol: /^postgres(?:ql)?$/ });
 const ResidencyProfiles = z.record(
@@ -20,6 +21,7 @@ const ResidencyProfiles = z.record(
 const Env = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().default(4000),
+  BIND_ADDRESS: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
   APP_BASE_DOMAIN: z.string().min(1),
@@ -87,6 +89,13 @@ if (!parsed.success) {
 }
 
 const env = parsed.data;
+if (env.NODE_ENV === 'production') {
+  const issues = productionIssues(env);
+  if (issues.length) {
+    console.error(issues.join('\n'));
+    process.exit(1);
+  }
+}
 const whatsapp = [
   env.WHATSAPP_PHONE_NUMBER_ID,
   env.WHATSAPP_ACCESS_TOKEN,
@@ -152,6 +161,7 @@ export const config = {
     ]),
   ),
   isProd: env.NODE_ENV === 'production',
+  apiOnly: process.env.VERCEL === '1',
   isTest: env.NODE_ENV === 'test',
   corsOrigins: env.CORS_ORIGINS.split(',')
     .map((s) => s.trim())
