@@ -29,13 +29,7 @@ export function invitationUrl(slug: string, token: string) {
 }
 
 function tenantInvitationUrl(slug: string, hostname: string, token: string) {
-  const url = new URL(config.tenantWebUrl(slug));
-  if (url.hostname !== hostname) {
-    url.protocol = 'https:';
-    url.hostname = hostname;
-    url.port = '';
-  }
-  url.pathname = '/admin/reset-password';
+  const url = new URL(config.tenantWebUrl(slug, hostname) + '/admin/reset-password');
   url.hash = new URLSearchParams({ token }).toString();
   return url.toString();
 }

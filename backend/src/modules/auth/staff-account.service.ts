@@ -29,13 +29,7 @@ export const staffAccountService = {
       await repo.cancelPending(db, tenant.id, account.id);
       await repo.issue(db, tenant.id, account.id, sha256(token));
     });
-    const link = new URL(config.tenantWebUrl(tenant.slug));
-    if (link.hostname !== hostname) {
-      link.hostname = hostname;
-      link.protocol = 'https:';
-      link.port = '';
-    }
-    link.pathname = '/admin/reset-password';
+    const link = new URL(config.tenantWebUrl(tenant.slug, hostname) + '/admin/reset-password');
     link.hash = new URLSearchParams({ reset: token }).toString();
     try {
       await messaging.send({

@@ -1,3 +1,4 @@
+import { gymPath } from '../../../lib/gym-path';
 ﻿import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useParams } from 'react-router';
@@ -50,7 +51,7 @@ export function AcceptInvite({ fromResetLink = false }: { fromResetLink?: boolea
     try {
       await api.post('/admin/auth/set-password', { token, fullName: name, password, acceptTerms: accept });
       session.set(null);
-      window.location.replace('/admin');
+      window.location.replace(gymPath + '/admin');
     } catch (err) {
       setError(errorMessage(err));
     } finally {

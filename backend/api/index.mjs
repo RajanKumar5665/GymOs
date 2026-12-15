@@ -2,7 +2,7 @@
 let application;
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  const routed = req.url.match(/^\/api\/web\/([a-z0-9.-]{1,253})\/(v1\/.*)$/i);
+  const routed = req.url.match(/^\/api\/web\/([a-z0-9.-]{1,253})\/((?:g\/[a-z0-9-]+\/)?v1\/.*)$/i);
   if (routed) {
     const host = routed[1].toLowerCase();
     if (req.headers.origin && req.headers.origin !== 'https://' + host) {

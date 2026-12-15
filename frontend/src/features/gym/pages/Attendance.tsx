@@ -1,3 +1,4 @@
+import { gymPath } from '../../../lib/gym-path';
 ﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -163,7 +164,7 @@ function Kiosks() {
   return (
     <Card title="Kiosk screens">
       <p className="mb-3 text-xs text-slate-500">
-        Open <b>{window.location.host}/kiosk</b> on a tablet/TV at the entrance and enter the pairing code. Members scan
+        Open <b>{window.location.host}{gymPath}/kiosk</b> on a tablet/TV at the entrance and enter the pairing code. Members scan
         its QR (changes every 30 s) with the GymOS app.
       </p>
       <ul className="mb-3 space-y-2">

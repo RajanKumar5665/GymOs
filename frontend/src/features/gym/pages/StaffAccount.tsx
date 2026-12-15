@@ -1,3 +1,4 @@
+import { gymPath } from '../../../lib/gym-path';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button, Card, ErrorBox, Field, Input, Loading, PageHeader } from '../../../components/ui';
@@ -28,7 +29,7 @@ export function ForgotPassword() {
           </Button>
         </form>
       )}
-      <a href="/admin" className="mt-4 block text-sm text-brand-700 underline">
+      <a href={gymPath + '/admin'} className="mt-4 block text-sm text-brand-700 underline">
         Back to sign-in
       </a>
     </AccountCard>
@@ -39,7 +40,7 @@ export function ResetStaffPassword({ token }: { token: string }) {
   const [password, setPassword] = useState('');
   const reset = useMutation({
     mutationFn: () => api.post('/admin/auth/reset-password', { token, password }),
-    onSuccess: () => window.location.replace('/admin'),
+    onSuccess: () => window.location.replace(gymPath + '/admin'),
   });
   return (
     <AccountCard title="Choose a new password">
@@ -95,7 +96,7 @@ export function StaffAccount() {
   });
   const change = useMutation({
     mutationFn: () => api.post('/admin/auth/change-password', { currentPassword, password }),
-    onSuccess: () => window.location.replace('/admin'),
+    onSuccess: () => window.location.replace(gymPath + '/admin'),
   });
   const error = sessions.error ?? revoke.error ?? change.error;
   return (

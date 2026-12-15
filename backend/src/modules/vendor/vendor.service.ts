@@ -49,11 +49,6 @@ export const vendorService = {
       throw new AppError('VALIDATION_FAILED', 'Enter the gym super admin WhatsApp number');
     const domain = onboarding?.domain;
     const managed = !domain || domain.kind === 'SUBDOMAIN';
-    if (managed && config.APP_BASE_DOMAIN.endsWith('.vercel.app'))
-      throw new AppError(
-        'VALIDATION_FAILED',
-        'Choose a custom gym domain or configure your own wildcard domain first.',
-      );
     const hostname = managed ? `${input.slug}.${config.APP_BASE_DOMAIN}` : domain.hostname;
     if (hostname === new URL(config.VENDOR_WEB_URL).hostname)
       throw new AppError('SLUG_RESERVED', 'This address is reserved for the operator console');

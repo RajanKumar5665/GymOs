@@ -8,7 +8,8 @@ import { useEffect, useState } from 'react';
 import { ApiError } from '../../lib/api';
 import { Button, Card, ErrorBox, Input } from '../../components/ui';
 
-const KEY = 'gymos.kioskToken';
+import { gymPath, gymApiBase } from '../../lib/gym-path';
+const KEY = 'gymos.kioskToken' + gymPath;
 
 interface QrData {
   payload: string;
@@ -19,7 +20,7 @@ interface QrData {
 }
 
 async function kioskFetch<T>(path: string, init: RequestInit = {}, token?: string | null): Promise<T> {
-  const res = await fetch(`/api/v1/kiosk${path}`, {
+  const res = await fetch(`${gymApiBase}/kiosk${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Kiosk ${token}` } : {}) },
   });

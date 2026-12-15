@@ -1,3 +1,4 @@
+import { sharedGymUrl } from '../../lib/gym-path';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { TenantDetail, TenantLifecycle, VendorMe } from '@gymos/shared';
@@ -78,10 +79,10 @@ export function TenantOnboardingPanel({
     <div className="mb-4 grid gap-4 lg:grid-cols-2">
       <Card title="Gym website">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt>Hostname</dt>
-          <dd>{tenant.domain?.hostname}</dd>
+          <dt>Gym address</dt>
+          <dd>{sharedGymUrl(tenant.slug, tenant.domain?.hostname, tenant.domain?.kind) ?? tenant.domain?.hostname}</dd>
           <dt>Mode</dt>
-          <dd>{tenant.domain?.kind}</dd>
+          <dd>{sharedGymUrl(tenant.slug, tenant.domain?.hostname, tenant.domain?.kind) ? 'Free GymOS link' : tenant.domain?.kind}</dd>
           <dt>Renewal</dt>
           <dd>{tenant.domain?.renewalOwner}</dd>
           <dt>Languages</dt>

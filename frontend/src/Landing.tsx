@@ -1,3 +1,4 @@
+import { gymPath } from './lib/gym-path';
 ﻿import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { LuCircleUserRound } from 'react-icons/lu';
@@ -15,7 +16,7 @@ export default function Landing() {
   });
   const gym = useQuery({
     queryKey: ['public-gym'],
-    queryFn: () => api.get<{ name: string } | null>('/public/gym'),
+    queryFn: () => api.get<{ name: string; gymCode: string } | null>('/public/gym'),
     retry: false,
   });
 
@@ -53,7 +54,7 @@ export default function Landing() {
                 <p className="mt-1 text-sm text-slate-600">Access your membership, invoices and QR check-in.</p>
                 <a
                   className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#176749] px-4 py-2 text-sm font-semibold text-white hover:bg-[#122e23]"
-                  href="/member-app/"
+                  href={gym.data ? '/member-app/?gym=' + gym.data.gymCode : '/member-app/'}
                 >
                   <LuCircleUserRound aria-hidden className="size-4" /> Open member portal
                 </a>
@@ -64,7 +65,7 @@ export default function Landing() {
                 <h2 className="text-xl font-bold">Staff access</h2>
                 <a
                   className="mt-3 inline-block font-semibold text-brand-700 underline underline-offset-4"
-                  href="/admin"
+                  href={gymPath + '/admin'}
                 >
                   Sign in to {gym.data.name}
                 </a>

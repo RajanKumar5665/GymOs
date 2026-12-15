@@ -3,6 +3,7 @@
  *  - Access token lives in memory; refresh token is an HttpOnly cookie set by the API.
  *  - On 401 we refresh once and retry; concurrent requests share one refresh.
  */
+import { gymApiBase } from './gym-path';
 import type { ApiErrorBody, ErrorCode } from '@gymos/shared';
 
 export class ApiError extends Error {
@@ -37,7 +38,7 @@ export const session = {
   },
 };
 
-const apiBase = import.meta.env.VITE_API_URL || '/api/v1';
+const apiBase = gymApiBase;
 const refreshPath = () => apiBase + (surface === 'vendor' ? '/platform/auth/refresh' : '/admin/auth/refresh');
 
 export async function tryRefresh(): Promise<boolean> {

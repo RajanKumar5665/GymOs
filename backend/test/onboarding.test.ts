@@ -1,3 +1,4 @@
+import { config } from '../src/config';
 import { randomUUID } from 'node:crypto';
 import { Resolver } from 'node:dns/promises';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -30,6 +31,23 @@ beforeAll(async () => {
 });
 
 describe('platform onboarding and portal boundaries', () => {
+  it('creates a free Vercel gym portal and keeps its routes scoped to that gym', async () => {
+    const baseDomain = config.APP_BASE_DOMAIN;
+    const host = 'gymos-test.vercel.app';
+    const input = tenantInput();
+    try {
+      Object.assign(config, { APP_BASE_DOMAIN: host });
+      await create(input).expect(201);
+      const path = '/api/g/' + input.slug + '/v1';
+      const portal = await api().get(path + '/public/portal').set('Host', host).expect(200);
+      expect(portal.body.data).toMatchObject({ gym: input.slug, operator: false });
+      await api().get(path + '/platform/tenants').set('Host', host).expect(404);
+      await api().get(path + '/public/gym').set('Host', 'custom.example').expect(404);
+    } finally {
+      Object.assign(config, { APP_BASE_DOMAIN: baseDomain });
+    }
+  });
+
   it('includes legacy trial gyms in the Live dashboard drill-down', async () => {
     const gym = await createGym();
     const listed = await platformToken(api().get(`${base}/tenants`))

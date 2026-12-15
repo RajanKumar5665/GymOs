@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { sharedGymUrl } from '../../lib/gym-path';
+import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   TenantOnboardingInput,
@@ -146,12 +147,7 @@ export function CreateTenantPage() {
       languages: ['en'],
     },
   });
-  const requiresCustomDomain = domain?.baseDomain.endsWith('.vercel.app') === true;
-  useEffect(() => {
-    if (requiresCustomDomain && form.getValues('domain.kind') === 'SUBDOMAIN') {
-      form.setValue('domain', { kind: 'CUSTOM', hostname: '', renewalOwner: 'TENANT' });
-    }
-  }, [requiresCustomDomain, form]);
+  const sharedLinks = domain?.baseDomain.endsWith('.vercel.app');
   const create = useMutation({
     mutationFn: (body: unknown) => api.post<TenantDetail>('/platform/tenants', body),
     onSuccess: (t) => {
@@ -176,7 +172,7 @@ export function CreateTenantPage() {
               error={err.slug?.message}
               hint={
                 slug && domain && form.watch('domain.kind') === 'SUBDOMAIN'
-                  ? `${slug}.${domain.baseDomain}`
+                  ? (sharedLinks ? `https://${domain.baseDomain}/g/${slug}` : `${slug}.${domain.baseDomain}`)
                   : 'lowercase letters, numbers, hyphens'
               }
             >
@@ -196,14 +192,9 @@ export function CreateTenantPage() {
             <Field label="GSTIN (optional)" error={err.gstin?.message}>
               <Input {...form.register('gstin')} />
             </Field>
-            {requiresCustomDomain && (
-              <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                Enter a hostname you control, then connect it to the frontend project in Vercel. Automatic gym subdomains require a wildcard on your own domain.
-              </p>
-            )}
             <Field label="Domain mode">
               <Select {...form.register('domain.kind')}>
-                <option value="SUBDOMAIN" disabled={requiresCustomDomain}>GymOS subdomain</option>
+                <option value="SUBDOMAIN" >{sharedLinks ? 'Free GymOS link' : 'GymOS subdomain'}</option>
                 <option value="CUSTOM">Custom domain</option>
                 <option value="EMBED">Embed on an existing domain</option>
               </Select>
@@ -327,7 +318,8 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
   if (isLoading || !t) return <Loading />;
   const port = window.location.port ? `:${window.location.port}` : '';
   const hostname = t.domain?.hostname;
-  const hostUrl = hostname?.endsWith('.localhost') ? `http://${hostname}${port}` : `https://${hostname}`;
+  const sharedUrl = sharedGymUrl(t.slug, hostname, t.domain?.kind);
+  const hostUrl = sharedUrl ?? (hostname?.endsWith('.localhost') ? `http://${hostname}${port}` : `https://${hostname}`);
 
   return (
     <>
@@ -336,8 +328,8 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
         subtitle={
           <>
             {hostname ? (
-              <a className="text-brand-700 hover:underline" href={`${hostUrl}/admin`} target="_blank" rel="noreferrer">
-                {hostname}
+              <a className="text-brand-700 hover:underline" href={hostUrl} target="_blank" rel="noreferrer">
+                {sharedUrl ?? hostname}
               </a>
             ) : (
               'Domain pending'
@@ -413,6 +405,7 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
         >
           {hostname && (
             <div className="mb-4 rounded-xl bg-stone-100 p-3 text-sm">
+              {sharedUrl && <p className="mb-3">Share this gym link<br /><a href={sharedUrl} className="break-all text-brand-700 underline">{sharedUrl}</a></p>}
               <div className="font-semibold">Gym admin sign-in</div>
               <div className="my-1 break-all">{hostUrl}/admin</div>
               <p className="text-xs text-stone-600">

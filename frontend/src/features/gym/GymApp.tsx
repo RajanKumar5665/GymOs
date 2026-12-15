@@ -1,3 +1,4 @@
+import { gymPath, portalPath } from '../../lib/gym-path';
 ﻿import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
@@ -77,10 +78,10 @@ export function Can({ permission, children }: { permission: Permission; children
 }
 
 export default function GymApp({ slug }: { slug: string }) {
-  const inAdmin = /^\/admin(?:\/|$)/.test(window.location.pathname);
+  const inAdmin = /^\/admin(?:\/|$)/.test(portalPath);
   const resetToken = new URLSearchParams(window.location.hash.slice(1)).get('reset');
   return (
-    <BrowserRouter basename={inAdmin ? '/admin' : '/'}>
+    <BrowserRouter basename={gymPath + (inAdmin ? '/admin' : '/')}>
       <Routes>
         <Route path="/kiosk" element={<KioskScreen />} />
         <Route path="/invite/:token" element={<AcceptInvite />} />
@@ -358,7 +359,7 @@ function Shell() {
           <p className="font-medium text-slate-700">{me.identity.fullName}</p>
           <p>{me.user?.roleKey?.replace('_', ' ').toLowerCase()}</p>
           <div className="mt-2 flex gap-3">
-            <a href="/kiosk" target="_blank" className="underline">
+            <a href={gymPath + '/kiosk'} target="_blank" className="underline">
               Kiosk screen
             </a>
             <button className="underline" onClick={logout}>
@@ -654,12 +655,12 @@ function StaffLogin({ slug, onLogin }: { slug: string; onLogin: () => Promise<vo
           <Button type="submit" loading={busy} className="w-full">
             Sign in
           </Button>
-          <a href="/admin/forgot-password" className="block text-center text-sm text-brand-700 underline">
+          <a href={gymPath + '/admin/forgot-password'} className="block text-center text-sm text-brand-700 underline">
             Forgot password?
           </a>
         </form>
         <a
-          href="/member-app/"
+          href={gymPath ? gymPath + '/' : '/member-app/'}
           className="mt-4 block border-t border-slate-200 pt-3 text-center text-sm text-brand-700 underline"
         >
           Open member portal

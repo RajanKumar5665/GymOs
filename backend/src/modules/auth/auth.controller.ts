@@ -14,13 +14,16 @@ const STAFF_COOKIE = 'gymos_srt';
 const MEMBER_COOKIE = 'gymos_mrt';
 
 function identityCookie(req: Request) {
+  const slug = req.hostTenant?.slug;
+  const prefix = slug && config.APP_BASE_DOMAIN.endsWith('.vercel.app') && req.headers.host === slug + '.' + config.APP_BASE_DOMAIN
+    ? '/api/g/' + slug : '/api';
   if (req.baseUrl.endsWith('/admin/auth'))
-    return { name: STAFF_COOKIE, path: '/api/v1/admin/auth', portal: 'STAFF' as const };
+    return { name: STAFF_COOKIE, path: prefix + '/v1/admin/auth', portal: 'STAFF' as const };
   if (req.baseUrl.endsWith('/me/auth'))
     return { name: MEMBER_COOKIE, path: '/api/v1/me/auth', portal: 'MEMBER' as const };
   return {
     name: USER_COOKIE,
-    path: '/api/v1/auth',
+    path: prefix + '/v1/auth',
     portal: req.hostTenant && !isMobile(req) ? ('STAFF' as const) : ('MEMBER' as const),
   };
 }

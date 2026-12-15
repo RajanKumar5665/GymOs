@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from './lib/api';
 import { Loading } from './components/ui';
 import './index.css';
+import { portalPath } from './lib/gym-path';
 
 const VendorApp = lazy(() => import('./features/vendor/VendorApp'));
 const GymApp = lazy(() => import('./features/gym/GymApp'));
@@ -29,7 +30,7 @@ function Portal() {
       api.get<{ operator: boolean; gym: string | null; base: boolean; configured: boolean }>('/public/portal'),
     retry: false,
   });
-  const path = window.location.pathname;
+  const path = portalPath;
   if (isLoading) return <Loading />;
   if (data) {
     if (/^\/vendor-console(?:\/|$)/.test(path) && data.operator) return <VendorApp />;

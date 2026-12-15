@@ -129,7 +129,7 @@ export function buildApiRouter(): Router {
   api.get('/public/gym', publicRoute(), (req, res) => {
     const tenant = req.hostTenant;
     const visible = tenant && ['ACTIVE', 'TRIAL', 'PAST_DUE'].includes(tenant.status);
-    ok(res, visible ? { name: tenant.name, slug: tenant.slug } : null);
+    ok(res, visible ? { name: tenant.name, slug: tenant.slug, gymCode: tenant.gymCode } : null);
   });
 
   // Gym web (owner + staff)
@@ -233,6 +233,18 @@ export function createApp() {
   );
   app.use(cookieParser());
   app.use('/api', apiLimiter);
+  // Resolve free portals through the same primary-domain registry used by custom domains.
+  app.use((req, res, next) => {
+    const scoped = /^\/api\/g\/([a-z][a-z0-9-]*[a-z0-9])\/(v1\/.*)$/.exec(req.url);
+    if (!scoped) return next();
+    if (req.headers.host !== config.APP_BASE_DOMAIN || !config.APP_BASE_DOMAIN.endsWith('.vercel.app') ||
+        !/^v1\/(?:public|admin|gym|auth|kiosk)(?:\/|\?|$)/.test(scoped[2]!)) {
+      return res.status(404).end();
+    }
+    req.headers.host = scoped[1] + '.' + config.APP_BASE_DOMAIN;
+    req.url = '/api/' + scoped[2];
+    next();
+  });
   app.use(resolveTenantFromHost);
 
   app.use(['/api/v1/vendor', '/api/v1/platform', '/vendor-console'], (req, res, next) => {
