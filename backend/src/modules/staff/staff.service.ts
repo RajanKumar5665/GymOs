@@ -60,8 +60,6 @@ export const staffService = {
     },
     invitedBy: { type: 'VENDOR' | 'USER' | 'SYSTEM'; id: string | null },
   ) {
-    if (config.isProd && !config.WHATSAPP_ACCESS_TOKEN)
-      throw new AppError('SERVICE_UNAVAILABLE', 'Configure WhatsApp before sending invitations.');
     const token = randomToken();
     await staffRepo.revokePendingInvitations(db, tenantId, input.email);
     const inv = await staffRepo.insertInvitation(db, {
@@ -165,6 +163,9 @@ export const staffService = {
       allBranches: boolean;
     },
   ) {
+    // Gym staff never see the link, so delivery to the invitee's own number is the only way to hand it over.
+    if (config.isProd && !config.WHATSAPP_ACCESS_TOKEN)
+      throw new AppError('SERVICE_UNAVAILABLE', 'Configure WhatsApp before sending invitations.');
     if (config.isProd && !input.phone) throw new AppError('VALIDATION_FAILED', 'A WhatsApp number is required');
     if (!input.allBranches && input.branchIds.length === 0)
       throw new AppError('VALIDATION_FAILED', 'Pick at least one branch or give access to all branches');

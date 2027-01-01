@@ -170,9 +170,9 @@ export const config = {
     .map((s) => s.trim())
     .filter(Boolean)
     .map((s) => new RegExp(s)),
-  tenantWebUrl: (slug: string, hostname?: string) => {
-    if (hostname && hostname !== slug + '.' + env.APP_BASE_DOMAIN) return 'https://' + hostname;
-    if (env.APP_BASE_DOMAIN.endsWith('.vercel.app')) return 'https://' + env.APP_BASE_DOMAIN + '/g/' + slug;
+  tenantWebUrl: (slug: string, hostname?: string): string => {
+    if (hostname && hostname !== slug + '.' + config.APP_BASE_DOMAIN) return 'https://' + hostname;
+    if (config.APP_BASE_DOMAIN.endsWith('.vercel.app')) return 'https://' + config.APP_BASE_DOMAIN + '/g/' + slug;
     return env.WEB_URL_TEMPLATE.replace('{slug}', slug);
   },
   reservedSlugs: new Set([

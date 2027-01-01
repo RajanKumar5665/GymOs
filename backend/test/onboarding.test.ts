@@ -1,4 +1,5 @@
 import { config } from '../src/config';
+import { messaging } from '../src/integrations/messaging';
 import { randomUUID } from 'node:crypto';
 import { Resolver } from 'node:dns/promises';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -45,6 +46,45 @@ describe('platform onboarding and portal boundaries', () => {
       await api().get(path + '/public/gym').set('Host', 'custom.example').expect(404);
     } finally {
       Object.assign(config, { APP_BASE_DOMAIN: baseDomain });
+    }
+  });
+
+  it('gives the operator a working owner link in production without WhatsApp', async () => {
+    const host = 'gymos-test.vercel.app';
+    const input = tenantInput();
+    const { APP_BASE_DOMAIN, WHATSAPP_ACCESS_TOKEN, DEV_EXPOSE_OTP, isProd } = config;
+    messaging.setProvider({ send: () => Promise.reject(new Error('WhatsApp is not configured')) });
+    try {
+      Object.assign(config, {
+        APP_BASE_DOMAIN: host,
+        WHATSAPP_ACCESS_TOKEN: undefined,
+        DEV_EXPOSE_OTP: false,
+        isProd: true,
+      });
+      const id = (await create(input).expect(201)).body.data.id;
+      const invitation = await platformToken(api().post(`${base}/tenants/${id}/super-admin/invitation`)).expect(201);
+      expect(invitation.body.data.delivery).toBe('FAILED');
+      const link = new URL(invitation.body.data.inviteUrl);
+      expect(link.origin + link.pathname).toBe(`https://${host}/g/${input.slug}/admin/invite`);
+
+      const auth = `/api/g/${input.slug}/v1/admin/auth`;
+      const token = new URLSearchParams(link.hash.slice(1)).get('token');
+      const preview = await api().get(`${auth}/invitations/${token}`).set('Host', host).expect(200);
+      expect(preview.body.data.hasAccount).toBe(false);
+      const password = 'OwnerChosenPass#1';
+      await api()
+        .post(auth + '/set-password')
+        .set('Host', host)
+        .send({ token, fullName: input.ownerName, password, acceptTerms: true })
+        .expect(200);
+      await api()
+        .post(auth + '/sign-in')
+        .set('Host', host)
+        .send({ email: input.ownerEmail, password })
+        .expect(200);
+    } finally {
+      Object.assign(config, { APP_BASE_DOMAIN, WHATSAPP_ACCESS_TOKEN, DEV_EXPOSE_OTP, isProd });
+      messaging.setProvider({ send: () => Promise.resolve({ providerMessageId: 'test' }) });
     }
   });
 
@@ -97,8 +137,8 @@ describe('platform onboarding and portal boundaries', () => {
     await status('LIVE', 0).expect(409);
     await status('LIVE', 1).expect(409);
     const invite = () => platformToken(api().post(`${base}/tenants/${id}/super-admin/invitation`)).expect(201);
-    const first = new URL((await invite()).body.data.devInviteUrl);
-    const second = new URL((await invite()).body.data.devInviteUrl);
+    const first = new URL((await invite()).body.data.inviteUrl);
+    const second = new URL((await invite()).body.data.inviteUrl);
     expect(second.hostname).toBe(host);
     expect(second.pathname).toBe('/admin/invite');
     const inviteToken = (url: URL) => new URLSearchParams(url.hash.slice(1)).get('token');
@@ -204,7 +244,7 @@ describe('platform onboarding and portal boundaries', () => {
         const invitation = await platformToken(api().post(`${base}/tenants/${tenantId}/super-admin/invitation`)).expect(
           201,
         );
-        const url = new URL(invitation.body.data.devInviteUrl);
+        const url = new URL(invitation.body.data.inviteUrl);
         expect(url.origin).toBe(`https://${tenantHostname}`);
         await platformToken(api().post(`${base}/tenants/${tenantId}/status`))
           .send({ status: 'TEST', revision: 0 })

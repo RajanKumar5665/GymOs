@@ -45,7 +45,7 @@ describe('auth', () => {
       .set('Host', 'vendor.localhost')
       .set('Authorization', `Bearer ${vt}`)
       .expect(201);
-    const token = inv.body.data.devInviteUrl.split('/invite/')[1];
+    const token = inv.body.data.inviteUrl.split('/invite/')[1];
     const body = { fullName: 'New Owner', password: 'NewOwnerPass#1', acceptTerms: true };
     // The test owner identity already exists → must prove it with the existing password, never overwrite it.
     const invitation = '/api/v1/auth/invitations/' + token;

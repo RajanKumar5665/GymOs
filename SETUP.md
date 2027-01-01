@@ -40,7 +40,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ### WhatsApp
 
-Operator setup can proceed without Meta. OTP and invitations require a configured WhatsApp sender.
+Operator setup can proceed without Meta. OTP, password resets and staff invitations require a configured WhatsApp sender. Gym super admin invitations do not: the operator console shows the link to copy and share.
 
 Use your Meta phone number ID, access token, app secret, webhook verification token and supported Graph version such as v27.0. Use approved template names and matching language. OTP needs an authentication template with the same code in the body and copy button. Invitation parameters are name, gym, role and link. Password reset has one link. Register the webhook at `https://gymos-api-rajan5665.vercel.app/api/v1/webhooks/whatsapp`. No SMS or email delivery account is used. Email can still identify a staff login. Users without a verified phone cannot receive password reset links.
 
@@ -52,5 +52,5 @@ For automatic gym addresses, first add your own apex and wildcard domains to the
 
 1. Sign into the operator console. Create a gym, supply its slug, plan and gym super admin's contact details.
 2. For managed subdomains, ironclub becomes https://ironclub.yourbrand.in/admin. For an external custom hostname, add it to the frontend project and follow its DNS instructions. Publish the separate _gymos-verification TXT record shown in GymOS and verify ownership.
-3. Move the gym from Setup to Test, send the WhatsApp invitation and have the owner set a password and sign in at that gym's address. The invite is single-use and expires after 72 hours. Complete the onboarding checklist before moving to Live.
+3. Move the gym from Setup to Test, choose Create invite link, share the link with the owner if WhatsApp did not send it, and have the owner set a password and sign in at that gym's address. The invite is single-use and expires after 72 hours. Complete the onboarding checklist before moving to Live.
 4. Confirm [API readiness](https://gymos-api-rajan5665.vercel.app/api/v1/ready) returns HTTP 200, test real delivery, confirm the operator URL is refused on a gym domain and check a second gym cannot open the first gym's invite. Health alone does not test database access.

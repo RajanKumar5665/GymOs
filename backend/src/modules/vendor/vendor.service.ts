@@ -227,7 +227,8 @@ export const vendorService = {
       id: invite.id,
       expiresAt: invite.expiresAt,
       delivery: link.delivery,
-      ...(config.DEV_EXPOSE_OTP ? { devInviteUrl: link.url } : {}),
+      // The operator can share this directly when WhatsApp is not configured or rejects the message.
+      inviteUrl: link.url,
     };
   },
 

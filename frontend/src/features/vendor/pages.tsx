@@ -160,7 +160,7 @@ export function CreateTenantPage() {
 
   return (
     <>
-      <PageHeader title="Create a gym" subtitle="Register a gym address, then invite its super admin on WhatsApp." />
+      <PageHeader title="Create a gym" subtitle="Register a gym address, then create an invite link for its super admin." />
       <form onSubmit={form.handleSubmit((v) => create.mutate(v))} className="grid max-w-3xl gap-4 lg:grid-cols-2">
         <Card title="Gym">
           <div className="space-y-3">
@@ -263,6 +263,46 @@ export function CreateTenantPage() {
   );
 }
 
+interface OwnerInvitation {
+  inviteUrl: string;
+  expiresAt: string;
+  delivery: 'ACCEPTED' | 'FAILED' | 'DEVELOPMENT';
+}
+
+function IssuedInvitation({ invitation }: { invitation: OwnerInvitation }) {
+  const [copied, setCopied] = useState<boolean | null>(null);
+  return (
+    <div role="status" className="mb-3 space-y-2 rounded bg-brand-50 p-3 text-sm">
+      <p>
+        {invitation.delivery === 'ACCEPTED'
+          ? 'Sent on WhatsApp. You can also share this link yourself.'
+          : 'Not sent on WhatsApp. Copy this link and share it only with the owner.'}
+      </p>
+      <p className="break-all text-xs text-brand-700">{invitation.inviteUrl}</p>
+      <div className="flex items-center gap-2">
+        <Button
+          size="sm"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(invitation.inviteUrl);
+              setCopied(true);
+            } catch {
+              setCopied(false);
+            }
+          }}
+        >
+          {copied ? 'Copied' : 'Copy link'}
+        </Button>
+        {copied === false && <span className="text-xs text-red-600">Could not copy. Select the link above.</span>}
+      </div>
+      <p className="text-xs text-stone-600">
+        Works once, until {formatDateTime(invitation.expiresAt)}. It is shown only now. Creating another link cancels
+        this one.
+      </p>
+    </div>
+  );
+}
+
 export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
   const { id } = useParams();
   const qc = useQueryClient();
@@ -278,7 +318,7 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
   const plans = useQuery({ queryKey: ['v-plans'], queryFn: () => api.get<SubscriptionPlan[]>('/vendor/plans') });
   const [statusModal, setStatusModal] = useState<'SUSPENDED' | 'ACTIVE' | 'ARCHIVED' | null>(null);
   const [reason, setReason] = useState('');
-  const [inviteLink, setInviteLink] = useState<string | null>(null);
+  const [issued, setIssued] = useState<OwnerInvitation | null>(null);
 
   const refresh = (d: TenantDetail) => qc.setQueryData(['v-tenant', id], d);
   const setStatus = useMutation({
@@ -299,17 +339,9 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
     onSuccess: refresh,
   });
   const invite = useMutation({
-    mutationFn: () =>
-      api.post<{ devInviteUrl?: string; delivery: 'ACCEPTED' | 'FAILED' | 'DEVELOPMENT' }>(
-        `/platform/tenants/${id}/super-admin/invitation`,
-      ),
+    mutationFn: () => api.post<OwnerInvitation>(`/platform/tenants/${id}/super-admin/invitation`),
     onSuccess: (r) => {
-      setInviteLink(
-        r.devInviteUrl ??
-          (r.delivery === 'ACCEPTED'
-            ? 'WhatsApp accepted the invitation.'
-            : 'The invitation was created. WhatsApp did not accept it.'),
-      );
+      setIssued(r);
       qc.invalidateQueries({ queryKey: ['v-tenant', id] });
     },
   });
@@ -401,11 +433,13 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
                 loading={invite.isPending}
                 disabled={t.status.startsWith('PROVISIONING') || t.lifecycle === 'CLOSED'}
               >
-                Send WhatsApp invite
+                Create invite link
               </Button>
             )
           }
         >
+          {issued && <IssuedInvitation key={issued.inviteUrl} invitation={issued} />}
+          {invite.error && <ErrorBox error={errorMessage(invite.error)} />}
           {hostname && (
             <div className="mb-4 rounded-xl bg-stone-100 p-3 text-sm">
               {sharedUrl && (
@@ -429,7 +463,7 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
               <div className="font-semibold">Gym admin sign-in</div>
               <div className="my-1 break-all">{hostUrl}/admin</div>
               <p className="text-xs text-stone-600">
-                For a first-time owner, use Send WhatsApp invite. The personal invitation opens account setup. Existing staff can use the sign-in address above.
+                For a first-time owner, use Create invite link. The owner opens it to set their own password. Existing staff can use the sign-in address above.
               </p>
             </div>
           )}
@@ -437,13 +471,11 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
             <OwnerContact
               tenantId={t.id}
               onSaved={() => {
-                setInviteLink(null);
+                setIssued(null);
                 void qc.invalidateQueries({ queryKey: ['v-tenant', id] });
               }}
             />
           )}
-          {inviteLink && <p className="mb-3 break-all rounded bg-brand-50 p-2 text-xs text-brand-700">{inviteLink}</p>}
-          {invite.error && <ErrorBox error={errorMessage(invite.error)} />}
           <ul className="space-y-2 text-sm">
             {t.invitations.map((i) => (
               <li key={i.id} className="flex justify-between">

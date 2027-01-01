@@ -114,7 +114,7 @@ For remote databases, infrastructure configures approved endpoints using `DEDICA
 | Member     | Sign in with WhatsApp OTP, choose a gym or join with its code, and open the membership card. Enabled modules expose check-in, invoices, alerts and progress measurements.                                                                                                                                                                              |
 | Hosting    | Route vendor and gym hosts to the frontend and API while retaining the original HTTP Host. For custom domains, configure DNS, TLS and hostname verification. Use `WEB_DIST_DIR` to serve the Vite build and deep links from Express.                                                                                                              |
 
-For a real installation bootstrap a vendor with the `vendor:create-admin` CLI and enroll its authenticator. The console issues the owner invite on a verified gym host. In development the vendor console can display the invitation link when messaging is unavailable.
+For a real installation bootstrap a vendor with the `vendor:create-admin` CLI and enroll its authenticator. The console issues the owner invite on a verified gym host. The console also displays the invitation link once, so the operator can share it when messaging is unavailable.
 
 ## WhatsApp invoice notifications
 
