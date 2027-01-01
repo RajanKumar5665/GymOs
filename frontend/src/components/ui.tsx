@@ -8,16 +8,19 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
+import { LuCircleAlert, LuInbox, LuX } from 'react-icons/lu';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 export { cx };
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-600/50',
-  secondary: 'bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50',
-  danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-600/50',
-  ghost: 'text-slate-600 hover:bg-slate-100',
+  primary:
+    'bg-brand-600 text-white shadow-xs hover:bg-brand-700 active:scale-[0.99] disabled:bg-brand-600/50',
+  secondary:
+    'bg-white text-slate-700 shadow-2xs ring-1 ring-slate-300/90 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.99] disabled:bg-slate-50 disabled:text-slate-400',
+  danger: 'bg-red-600 text-white shadow-xs hover:bg-red-700 active:scale-[0.99] disabled:bg-red-600/50',
+  ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
 };
 
 export function Button({
@@ -27,14 +30,23 @@ export function Button({
   className,
   children,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md'; loading?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+  size?: 'sm' | 'md' | 'lg';
+  loading?: boolean;
+}) {
+  const sizes = {
+    sm: 'px-3 py-1.5 text-xs',
+    md: 'px-4 py-2.5 text-sm',
+    lg: 'px-5 py-3 text-sm',
+  }[size];
   return (
     <button
       {...rest}
       disabled={rest.disabled || loading}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed',
-        size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-4 py-2 text-sm',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed',
+        sizes,
         VARIANTS[variant],
         className,
       )}
@@ -67,19 +79,19 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
+      <span className="mb-1.5 block text-xs font-semibold tracking-wide text-slate-700">{label}</span>
       {children}
       {error ? (
-        <span className="mt-1 block text-xs text-red-600">{error}</span>
+        <span className="mt-1.5 block text-xs font-medium text-red-600">{error}</span>
       ) : hint ? (
-        <span className="mt-1 block text-xs text-slate-500">{hint}</span>
+        <span className="mt-1.5 block text-xs text-slate-500">{hint}</span>
       ) : null}
     </label>
   );
 }
 
 const inputCls =
-  'block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm ring-1 ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-brand-500 disabled:bg-slate-100';
+  'block w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-2xs ring-1 ring-slate-300/90 transition placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:bg-slate-100 disabled:text-slate-500';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...rest },
@@ -103,7 +115,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   { className, ...rest },
   ref,
 ) {
-  return <textarea ref={ref} {...rest} className={cx(inputCls, 'min-h-20', className)} />;
+  return <textarea ref={ref} {...rest} className={cx(inputCls, 'min-h-24', className)} />;
 });
 
 export function Card({
@@ -118,32 +130,37 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={cx('rounded-xl bg-white shadow-sm ring-1 ring-slate-200', className)}>
+    <section
+      className={cx(
+        'rounded-2xl bg-white shadow-[0_1px_3px_rgba(15,23,19,0.05),0_1px_2px_rgba(15,23,19,0.03)] ring-1 ring-slate-200/85',
+        className,
+      )}
+    >
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-          <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
-          <div className="flex gap-2">{actions}</div>
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+          <h2 className="text-[15px] font-bold tracking-tight text-slate-900">{title}</h2>
+          <div className="flex items-center gap-2">{actions}</div>
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
 
 const BADGE: Record<string, string> = {
-  green: 'bg-green-50 text-green-700 ring-green-600/20',
-  amber: 'bg-amber-50 text-amber-800 ring-amber-600/20',
+  green: 'bg-emerald-50 text-emerald-800 ring-emerald-600/20',
+  amber: 'bg-amber-50 text-amber-800 ring-amber-600/25',
   red: 'bg-red-50 text-red-700 ring-red-600/20',
-  blue: 'bg-blue-50 text-blue-700 ring-blue-600/20',
-  slate: 'bg-slate-50 text-slate-600 ring-slate-500/20',
-  purple: 'bg-purple-50 text-purple-700 ring-purple-600/20',
+  blue: 'bg-sky-50 text-sky-800 ring-sky-600/20',
+  slate: 'bg-slate-100 text-slate-700 ring-slate-500/20',
+  purple: 'bg-violet-50 text-violet-800 ring-violet-600/20',
 };
 
 export function Badge({ color = 'slate', children }: { color?: keyof typeof BADGE; children: ReactNode }) {
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset whitespace-nowrap',
+        'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ring-1 ring-inset whitespace-nowrap',
         BADGE[color],
       )}
     >
@@ -193,7 +210,8 @@ export function statusColor(s: string | null | undefined): keyof typeof BADGE {
 
 export function StatusBadge({ status }: { status: string | null | undefined }) {
   if (!status) return null;
-  return <Badge color={statusColor(status)}>{status.replace(/_/g, ' ').toLowerCase()}</Badge>;
+  const formatted = status.replace(/_/g, ' ').toLowerCase();
+  return <Badge color={statusColor(status)}>{formatted.charAt(0).toUpperCase() + formatted.slice(1)}</Badge>;
 }
 
 export function Modal({
@@ -218,24 +236,27 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 pt-[8vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 pt-[7vh] backdrop-blur-xs"
       onMouseDown={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cx('w-full rounded-xl bg-white shadow-xl', wide ? 'max-w-2xl' : 'max-w-md')}
+        className={cx(
+          'w-full overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/10',
+          wide ? 'max-w-2xl' : 'max-w-md',
+        )}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-          <h2 className="font-semibold">{title}</h2>
+        <header className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-5 py-4">
+          <h2 className="text-base font-bold tracking-tight text-slate-900">{title}</h2>
           <button
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="grid size-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
             aria-label="Close"
           >
-            ✕
+            <LuX className="size-4" aria-hidden />
           </button>
         </header>
         <div className="p-5">{children}</div>
@@ -246,26 +267,31 @@ export function Modal({
 
 export function Table({ head, children, empty }: { head: ReactNode[]; children: ReactNode; empty?: boolean }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-xl border border-slate-200/80">
       <table className="min-w-full text-sm">
-        <thead>
-          <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+        <thead className="bg-slate-50/90">
+          <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             {head.map((h, i) => (
-              <th key={i} className="px-3 py-2 font-medium whitespace-nowrap">
+              <th key={i} className="px-3.5 py-2.5 whitespace-nowrap">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">{children}</tbody>
+        <tbody className="divide-y divide-slate-100 bg-white">{children}</tbody>
       </table>
-      {empty && <p className="py-10 text-center text-sm text-slate-500">Nothing here yet.</p>}
+      {empty && (
+        <div className="flex flex-col items-center justify-center gap-1.5 bg-white py-12 text-center">
+          <LuInbox className="size-6 text-slate-300" aria-hidden />
+          <p className="text-sm font-medium text-slate-500">Nothing here yet.</p>
+        </div>
+      )}
     </div>
   );
 }
 
 export function Td({ children, className }: { children: ReactNode; className?: string }) {
-  return <td className={cx('px-3 py-2.5 align-middle', className)}>{children}</td>;
+  return <td className={cx('px-3.5 py-3 align-middle text-slate-700', className)}>{children}</td>;
 }
 
 export function StatCard({
@@ -279,16 +305,16 @@ export function StatCard({
   hint?: ReactNode;
   tone?: 'slate' | 'green' | 'amber' | 'red';
 }) {
-  const ring = {
-    slate: '',
-    green: 'border-l-4 border-l-brand-500',
-    amber: 'border-l-4 border-l-amber-400',
-    red: 'border-l-4 border-l-red-500',
+  const accent = {
+    slate: 'ring-slate-200/90',
+    green: 'ring-slate-200/90 border-l-4 border-l-brand-600',
+    amber: 'ring-amber-200/80 border-l-4 border-l-amber-500',
+    red: 'ring-red-200/80 border-l-4 border-l-red-500',
   }[tone];
   return (
-    <div className={cx('rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200', ring)}>
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
+    <div className={cx('rounded-2xl bg-white p-4 shadow-xs ring-1', accent)}>
+      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
+      <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">{value}</p>
       {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
     </div>
   );
@@ -296,12 +322,12 @@ export function StatCard({
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[26px]">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       </div>
-      <div className="flex flex-wrap gap-2">{actions}</div>
+      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </div>
   );
 }
@@ -309,22 +335,32 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 export function ErrorBox({ error }: { error: unknown }) {
   if (!error) return null;
   const msg = error instanceof Error ? error.message : String(error);
-  return <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{msg}</div>;
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2.5 rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800 ring-1 ring-red-200/90"
+    >
+      <LuCircleAlert className="mt-0.5 size-4 shrink-0 text-red-600" aria-hidden />
+      <span>{msg}</span>
+    </div>
+  );
 }
 
 export function Loading() {
   return (
-    <div className="flex justify-center py-16 text-brand-600">
+    <div className="flex flex-col items-center justify-center gap-2.5 py-16 text-brand-600">
       <Spinner className="h-7 w-7" />
+      <span className="text-xs font-medium text-slate-500">Loading…</span>
     </div>
   );
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-xl border-2 border-dashed border-slate-200 px-6 py-12 text-center">
-      <p className="font-medium text-slate-700">{title}</p>
-      {children && <div className="mt-2 text-sm text-slate-500">{children}</div>}
+    <div className="rounded-2xl border border-dashed border-slate-300/90 bg-slate-50/50 px-6 py-12 text-center">
+      <LuInbox className="mx-auto mb-2 size-7 text-slate-400" aria-hidden />
+      <p className="font-semibold text-slate-800">{title}</p>
+      {children && <div className="mt-1.5 text-sm text-slate-500">{children}</div>}
     </div>
   );
 }
@@ -339,16 +375,16 @@ export function Tabs<T extends string>({
   tabs: { value: T; label: ReactNode }[];
 }) {
   return (
-    <div className="mb-4 flex gap-1 border-b border-slate-200">
+    <div className="mb-5 flex flex-wrap gap-1.5 rounded-xl bg-slate-100/90 p-1 ring-1 ring-slate-200/70">
       {tabs.map((t) => (
         <button
           key={t.value}
           onClick={() => onChange(t.value)}
           className={cx(
-            '-mb-px border-b-2 px-3 py-2 text-sm font-medium',
+            'rounded-lg px-3.5 py-2 text-xs font-semibold transition-all sm:text-sm',
             value === t.value
-              ? 'border-brand-600 text-brand-700'
-              : 'border-transparent text-slate-500 hover:text-slate-700',
+              ? 'bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/80'
+              : 'text-slate-600 hover:text-slate-900',
           )}
         >
           {t.label}

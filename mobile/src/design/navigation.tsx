@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { styles } from './theme';
+import { color, styles } from './theme';
 
 export type Screen =
   | 'Home'
@@ -68,7 +68,7 @@ export function TabBar({
             style={styles.tabButton}
           >
             <View style={[styles.tabGlyph, current && styles.currentGlyph]}>
-              <Feather name={ICONS[item]} size={19} color={current ? '#176749' : '#4a6052'} />
+              <Feather name={ICONS[item]} size={19} color={current ? color.brand : color.muted} />
             </View>
             <Text style={[styles.tabCaption, current && styles.currentCaption]}>{item}</Text>
           </Pressable>
@@ -81,13 +81,22 @@ export function TabBar({
 export function FeatureMenu({ screens, onSelect }: { screens: Screen[]; onSelect: (screen: Screen) => void }) {
   return (
     <View style={styles.featureMenu}>
-      {featureScreens(screens).map((item) => (
-        <Pressable key={item} onPress={() => onSelect(item)} accessibilityRole="button" style={styles.featureRow}>
+      {featureScreens(screens).map((item, idx) => (
+        <Pressable
+          key={item}
+          onPress={() => onSelect(item)}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.featureRow,
+            idx > 0 && styles.featureRowDivider,
+            pressed && { opacity: 0.72 },
+          ]}
+        >
           <View style={styles.featureGlyph}>
-            <Feather name={ICONS[item]} color="#176749" size={21} />
+            <Feather name={ICONS[item]} color={color.brand} size={20} />
           </View>
           <Text style={styles.featureTitle}>{item}</Text>
-          <Feather name="chevron-right" color="#4a6052" size={18} />
+          <Feather name="chevron-right" color={color.muted} size={18} />
         </Pressable>
       ))}
     </View>
@@ -117,9 +126,13 @@ export function DesktopNavigation({
             onPress={() => onSelect(item)}
             accessibilityRole="tab"
             accessibilityState={{ selected: item === screen }}
-            style={[styles.desktopLink, item === screen && styles.desktopCurrent]}
+            style={({ pressed }) => [
+              styles.desktopLink,
+              item === screen && styles.desktopCurrent,
+              pressed && item !== screen && { backgroundColor: '#f3f6f0' },
+            ]}
           >
-            <Feather name={ICONS[item]} color={item === screen ? '#176749' : '#4a6052'} size={18} />
+            <Feather name={ICONS[item]} color={item === screen ? color.brand : color.muted} size={18} />
             <Text style={[styles.featureTitle, item === screen && styles.currentCaption]}>{item}</Text>
           </Pressable>
         ))}

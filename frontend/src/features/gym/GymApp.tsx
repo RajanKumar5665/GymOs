@@ -1,37 +1,41 @@
-import { gymPath, portalPath } from '../../lib/gym-path';
-﻿import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import type { MeResponse, ModuleKey, Permission } from '@gymos/shared';
 import type { IconType } from 'react-icons';
 import {
+  LuBoxes,
   LuCalendarDays,
   LuChartNoAxesCombined,
   LuClipboardList,
+  LuClock3,
+  LuContactRound,
+  LuCreditCard,
   LuDumbbell,
+  LuEye,
+  LuEyeOff,
+  LuFileChartColumn,
   LuLayoutDashboard,
   LuList,
   LuLockKeyhole,
+  LuLogOut,
+  LuMegaphone,
   LuMenu,
   LuMessageSquareText,
+  LuMonitor,
   LuReceiptText,
   LuSalad,
   LuScanLine,
   LuSettings,
+  LuShoppingCart,
   LuTarget,
+  LuTicketPercent,
   LuUserRound,
+  LuUserRoundCheck,
   LuUsersRound,
   LuWallet,
-  LuClock3,
-  LuContactRound,
-  LuFileChartColumn,
-  LuUserRoundCheck,
-  LuBoxes,
-  LuShoppingCart,
-  LuMegaphone,
-  LuTicketPercent,
-  LuCreditCard,
 } from 'react-icons/lu';
+import { gymPath, portalPath } from '../../lib/gym-path';
 import { api, errorMessage, session, tryRefresh } from '../../lib/api';
 import { Badge, Button, Card, cx, ErrorBox, Field, Input, Loading } from '../../components/ui';
 import KioskScreen from '../kiosk/KioskScreen';
@@ -146,12 +150,15 @@ function Authed({ slug }: { slug: string }) {
 
 // ───────────────────────── layout ─────────────────────────
 
+type NavGroup = 'Overview' | 'Floor & Members' | 'Coaching' | 'Money & Store' | 'Growth' | 'Admin';
+
 const NAV: {
   to: string;
   label: string;
   icon: IconType;
   module: ModuleKey;
   perm: Permission;
+  group: NavGroup;
 }[] = [
   {
     to: '/',
@@ -159,6 +166,7 @@ const NAV: {
     icon: LuLayoutDashboard,
     module: 'dashboard',
     perm: 'dashboard.read',
+    group: 'Overview',
   },
   {
     to: '/members',
@@ -166,6 +174,7 @@ const NAV: {
     icon: LuUsersRound,
     module: 'members',
     perm: 'members.read',
+    group: 'Floor & Members',
   },
   {
     to: '/leads',
@@ -173,6 +182,7 @@ const NAV: {
     icon: LuTarget,
     module: 'leads',
     perm: 'leads.read',
+    group: 'Floor & Members',
   },
   {
     to: '/attendance',
@@ -180,62 +190,7 @@ const NAV: {
     icon: LuScanLine,
     module: 'attendance',
     perm: 'attendance.read',
-  },
-  {
-    to: '/classes',
-    label: 'Classes',
-    icon: LuCalendarDays,
-    module: 'classes',
-    perm: 'classes.manage',
-  },
-  {
-    to: '/workouts',
-    label: 'Workouts',
-    icon: LuDumbbell,
-    module: 'workouts',
-    perm: 'coaching.manage',
-  },
-  {
-    to: '/nutrition',
-    label: 'Nutrition',
-    icon: LuSalad,
-    module: 'diet',
-    perm: 'coaching.manage',
-  },
-  {
-    to: '/invoices',
-    label: 'Billing',
-    icon: LuReceiptText,
-    module: 'billing',
-    perm: 'billing.read',
-  },
-  {
-    to: '/online-payments',
-    label: 'Payment review',
-    icon: LuCreditCard,
-    module: 'online_payments',
-    perm: 'billing.read',
-  },
-  {
-    to: '/expenses',
-    label: 'Expenses',
-    icon: LuWallet,
-    module: 'expenses',
-    perm: 'expenses.manage',
-  },
-  {
-    to: '/pos',
-    label: 'Point of sale',
-    icon: LuShoppingCart,
-    module: 'pos',
-    perm: 'pos.sell',
-  },
-  {
-    to: '/inventory',
-    label: 'Inventory',
-    icon: LuBoxes,
-    module: 'inventory',
-    perm: 'inventory.manage',
+    group: 'Floor & Members',
   },
   {
     to: '/plans',
@@ -243,6 +198,71 @@ const NAV: {
     icon: LuClipboardList,
     module: 'memberships',
     perm: 'plans.manage',
+    group: 'Floor & Members',
+  },
+  {
+    to: '/classes',
+    label: 'Classes',
+    icon: LuCalendarDays,
+    module: 'classes',
+    perm: 'classes.manage',
+    group: 'Coaching',
+  },
+  {
+    to: '/workouts',
+    label: 'Workouts',
+    icon: LuDumbbell,
+    module: 'workouts',
+    perm: 'coaching.manage',
+    group: 'Coaching',
+  },
+  {
+    to: '/nutrition',
+    label: 'Nutrition',
+    icon: LuSalad,
+    module: 'diet',
+    perm: 'coaching.manage',
+    group: 'Coaching',
+  },
+  {
+    to: '/invoices',
+    label: 'Billing',
+    icon: LuReceiptText,
+    module: 'billing',
+    perm: 'billing.read',
+    group: 'Money & Store',
+  },
+  {
+    to: '/online-payments',
+    label: 'Payment review',
+    icon: LuCreditCard,
+    module: 'online_payments',
+    perm: 'billing.read',
+    group: 'Money & Store',
+  },
+  {
+    to: '/expenses',
+    label: 'Expenses',
+    icon: LuWallet,
+    module: 'expenses',
+    perm: 'expenses.manage',
+    group: 'Money & Store',
+  },
+  {
+    to: '/pos',
+    label: 'Point of sale',
+    icon: LuShoppingCart,
+    module: 'pos',
+    perm: 'pos.sell',
+    group: 'Money & Store',
+  },
+  {
+    to: '/inventory',
+    label: 'Inventory',
+    icon: LuBoxes,
+    module: 'inventory',
+    perm: 'inventory.manage',
+    group: 'Money & Store',
   },
   {
     to: '/reports',
@@ -250,6 +270,7 @@ const NAV: {
     icon: LuChartNoAxesCombined,
     module: 'reports',
     perm: 'reports.read',
+    group: 'Growth',
   },
   {
     to: '/gst',
@@ -257,6 +278,7 @@ const NAV: {
     icon: LuFileChartColumn,
     module: 'advanced_reports',
     perm: 'reports.read',
+    group: 'Growth',
   },
   {
     to: '/retention',
@@ -264,6 +286,7 @@ const NAV: {
     icon: LuUserRoundCheck,
     module: 'retention',
     perm: 'reports.read',
+    group: 'Growth',
   },
   {
     to: '/feedback',
@@ -271,6 +294,7 @@ const NAV: {
     icon: LuMessageSquareText,
     module: 'feedback',
     perm: 'feedback.read',
+    group: 'Growth',
   },
   {
     to: '/campaigns',
@@ -278,6 +302,7 @@ const NAV: {
     icon: LuMegaphone,
     module: 'campaigns',
     perm: 'campaigns.manage',
+    group: 'Growth',
   },
   {
     to: '/coupons',
@@ -285,6 +310,7 @@ const NAV: {
     icon: LuTicketPercent,
     module: 'coupons',
     perm: 'coupons.manage',
+    group: 'Growth',
   },
   {
     to: '/staff',
@@ -292,6 +318,7 @@ const NAV: {
     icon: LuContactRound,
     module: 'staff',
     perm: 'staff.manage',
+    group: 'Admin',
   },
   {
     to: '/settings',
@@ -299,6 +326,7 @@ const NAV: {
     icon: LuSettings,
     module: 'settings',
     perm: 'settings.manage',
+    group: 'Admin',
   },
   {
     to: '/master-lists',
@@ -306,8 +334,20 @@ const NAV: {
     icon: LuList,
     module: 'settings',
     perm: 'members.read',
+    group: 'Admin',
   },
 ];
+
+const NAV_GROUPS: NavGroup[] = ['Overview', 'Floor & Members', 'Coaching', 'Money & Store', 'Growth', 'Admin'];
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
+}
 
 function Shell() {
   const { me, can, has, logout } = useGym();
@@ -316,73 +356,134 @@ function Shell() {
   useEffect(() => setOpen(false), [loc.pathname]);
   const suspended = me.tenant!.status === 'SUSPENDED';
 
+  const visibleNav = NAV.filter((n) => can(n.perm) && me.modules[n.module] !== 'DISABLED');
+
   return (
-    <div className="flex min-h-screen bg-[#f3f4ef]">
+    <div className="flex min-h-screen bg-[#F3F2F6]">
       <aside
         className={cx(
-          'gym-rail no-print fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col bg-white shadow-sm ring-1 ring-slate-200 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
+          'gym-rail no-print fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="border-b border-slate-100 p-4">
-          <p className="flex items-center gap-2 text-lg font-bold text-slate-900">
-            <LuDumbbell aria-hidden className="size-5 shrink-0 text-brand-700" /> {me.tenant!.name}
-          </p>
-          <p className="text-xs text-slate-500">Gym code {me.tenant!.gymCode}</p>
+        <div className="border-b px-4 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/10 text-[#D8FF3A]">
+              <LuDumbbell aria-hidden className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-bold tracking-tight text-white">{me.tenant!.name}</p>
+              <p className="font-mono text-[11px] text-slate-400">Code {me.tenant!.gymCode}</p>
+            </div>
+          </div>
         </div>
-        <nav className="flex-1 space-y-0.5 overflow-y-auto p-2 text-sm" aria-label="Gym navigation">
-          {NAV.filter((n) => can(n.perm) && me.modules[n.module] !== 'DISABLED').map(({ icon: Icon, ...n }) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              end={n.to === '/'}
-              className={({ isActive }) =>
-                cx(
-                  'flex items-center gap-2 rounded-lg px-3 py-2',
-                  isActive ? 'bg-brand-50 font-medium text-brand-700' : 'text-slate-600 hover:bg-slate-50',
-                )
-              }
-            >
-              <Icon aria-hidden className="size-4 shrink-0" />
-              <span className="flex-1">{n.label}</span>
-              {!has(n.module) && <Badge color="amber">soon</Badge>}
+
+        <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-3 text-sm" aria-label="Gym navigation">
+          {NAV_GROUPS.map((group) => {
+            const items = visibleNav.filter((item) => item.group === group);
+            if (!items.length) return null;
+            return (
+              <div key={group} className="space-y-0.5">
+                {group !== 'Overview' && (
+                  <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                    {group}
+                  </p>
+                )}
+                {items.map(({ icon: Icon, ...n }) => (
+                  <NavLink
+                    key={n.to}
+                    to={n.to}
+                    end={n.to === '/'}
+                    className={({ isActive }) =>
+                      cx(
+                        'flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium',
+                        isActive && 'font-bold',
+                      )
+                    }
+                  >
+                    <Icon aria-hidden className="size-4 shrink-0" />
+                    <span className="flex-1 truncate">{n.label}</span>
+                    {!has(n.module) && <Badge color="amber">soon</Badge>}
+                  </NavLink>
+                ))}
+              </div>
+            );
+          })}
+          <div className="border-t border-white/10 pt-2">
+            <NavLink to="/account" className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium">
+              <LuUserRound aria-hidden className="size-4 shrink-0" />
+              My account
             </NavLink>
-          ))}
-          <NavLink
-            to="/account"
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-50"
-          >
-            <LuUserRound aria-hidden className="size-4" />
-            My account
-          </NavLink>
+          </div>
         </nav>
-        <div className="border-t border-slate-100 p-4 text-xs text-slate-500">
-          <p className="font-medium text-slate-700">{me.identity.fullName}</p>
-          <p>{me.user?.roleKey?.replace('_', ' ').toLowerCase()}</p>
-          <div className="mt-2 flex gap-3">
-            <a href={gymPath + '/kiosk'} target="_blank" className="underline">
-              Kiosk screen
+
+        <div className="border-t p-3.5 text-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 font-bold text-[#D8FF3A]">
+              {initials(me.identity.fullName)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold text-white">{me.identity.fullName}</p>
+              <p className="truncate text-[11px] capitalize text-slate-400">
+                {me.user?.roleKey?.replace('_', ' ').toLowerCase()}
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <a
+              href={gymPath + '/kiosk'}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 font-medium text-slate-200 transition hover:bg-white/10"
+            >
+              <LuMonitor className="size-3.5" aria-hidden />
+              Kiosk
             </a>
-            <button className="underline" onClick={logout}>
+            <button
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 font-medium text-slate-200 transition hover:bg-white/10"
+              onClick={logout}
+            >
+              <LuLogOut className="size-3.5" aria-hidden />
               Sign out
             </button>
           </div>
         </div>
       </aside>
-      {open && <div className="fixed inset-0 z-30 bg-slate-900/30 lg:hidden" onClick={() => setOpen(false)} />}
+
+      {open && (
+        <div
+          className="fixed inset-0 z-30 bg-slate-950/45 backdrop-blur-xs lg:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
       <div className="min-w-0 flex-1">
-        <header className="no-print flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2 lg:hidden">
-          <button onClick={() => setOpen(true)} aria-label="Menu" className="text-xl">
-            <LuMenu aria-hidden />
-          </button>
-          <span className="font-semibold">{me.tenant!.name}</span>
+        <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur-xs lg:hidden">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setOpen(true)}
+              aria-label="Open navigation menu"
+              className="grid size-9 place-items-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+            >
+              <LuMenu aria-hidden className="size-5" />
+            </button>
+            <div>
+              <p className="text-sm font-bold text-slate-900">{me.tenant!.name}</p>
+              <p className="font-mono text-[11px] text-slate-500">{me.tenant!.gymCode}</p>
+            </div>
+          </div>
+          <span className="grid size-8 place-items-center rounded-full bg-[#1D1E25] text-xs font-bold text-[#D8FF3A]">
+            {initials(me.identity.fullName)}
+          </span>
         </header>
+
         {suspended && (
-          <div className="bg-red-600 px-4 py-2 text-center text-sm text-white">
+          <div className="bg-red-600 px-4 py-2.5 text-center text-xs font-semibold tracking-wide text-white sm:text-sm">
             This gym account is suspended – read-only mode. Contact GymOS support.
           </div>
         )}
-        <main className="mx-auto max-w-7xl p-4 lg:p-6">
+
+        <main className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
           <Routes>
             <Route
               path="/"
@@ -590,18 +691,18 @@ function Gate({ module, children }: { module: ModuleKey; children: ReactNode }) 
   const { pathname } = useLocation();
   const nav = NAV.find((item) => pathname === item.to || (item.to !== '/' && pathname.startsWith(item.to + '/')));
   if (nav && !can(nav.perm) && !(nav.to === '/master-lists' && can('settings.manage'))) {
-    return <Card className="mx-auto mt-10 max-w-md">Your role cannot open this screen.</Card>;
+    return <Card className="mx-auto mt-10 max-w-md text-center">Your role cannot open this screen.</Card>;
   }
   const state = me.modules[module];
   if (state === 'ENABLED') return <>{children}</>;
   return (
     <Card className="mx-auto mt-10 max-w-md text-center">
-      {state === 'COMING_SOON' ? (
-        <LuClock3 aria-hidden className="mx-auto size-7 text-slate-500" />
-      ) : (
-        <LuLockKeyhole aria-hidden className="mx-auto size-7 text-slate-500" />
-      )}
-      <p className="mt-2 font-semibold">{state === 'COMING_SOON' ? 'Coming soon' : 'Not in your plan'}</p>
+      <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-600">
+        {state === 'COMING_SOON' ? <LuClock3 aria-hidden className="size-6" /> : <LuLockKeyhole aria-hidden className="size-6" />}
+      </span>
+      <p className="mt-3 text-base font-bold text-slate-900">
+        {state === 'COMING_SOON' ? 'Coming soon' : 'Not in your plan'}
+      </p>
       <p className="mt-1 text-sm text-slate-500">
         {state === 'COMING_SOON' ? 'We are building this feature.' : 'Upgrade your GymOS plan to unlock this module.'}
       </p>
@@ -612,6 +713,7 @@ function Gate({ module, children }: { module: ModuleKey; children: ReactNode }) 
 function StaffLogin({ slug, onLogin }: { slug: string; onLogin: () => Promise<void> }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -635,37 +737,59 @@ function StaffLogin({ slug, onLogin }: { slug: string; onLogin: () => Promise<vo
 
   return (
     <main className="gym-login flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm border-t-4 border-lime-400">
-        <LuDumbbell aria-hidden className="size-7 text-brand-700" />
-        <h1 className="mt-1 text-lg font-semibold">Sign in to {slug}</h1>
-        <p className="mb-4 text-sm text-slate-500">Owner and staff login</p>
-        <form onSubmit={submit} className="space-y-3">
+      <Card className="w-full max-w-md border-t-4 border-t-[#D8FF3A] shadow-2xl">
+        <div className="mb-5 flex items-center gap-3">
+          <span className="grid size-11 place-items-center rounded-2xl bg-[#1D1E25] text-[#D8FF3A]">
+            <LuDumbbell aria-hidden className="size-5" />
+          </span>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-brand-600">GymOS Staff Console</p>
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900">Sign in to {slug}</h1>
+          </div>
+        </div>
+        <form onSubmit={submit} className="space-y-4">
           <Field label="Mobile number or email">
-            <Input autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          </Field>
-          <Field label="Password">
             <Input
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="username"
+              placeholder="owner@gym.in or 9876543210"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
             />
           </Field>
+          <Field label="Password">
+            <div className="relative">
+              <Input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                className="pr-10"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                {showPassword ? <LuEyeOff className="size-4" /> : <LuEye className="size-4" />}
+              </button>
+            </div>
+          </Field>
           {error && <ErrorBox error={error} />}
-          <Button type="submit" loading={busy} className="w-full">
+          <Button type="submit" size="lg" loading={busy} className="w-full">
             Sign in
           </Button>
-          <a href={gymPath + '/admin/forgot-password'} className="block text-center text-sm text-brand-700 underline">
-            Forgot password?
-          </a>
+          <div className="flex items-center justify-between pt-1 text-xs font-semibold">
+            <a href={gymPath + '/admin/forgot-password'} className="text-brand-700 hover:underline">
+              Forgot password?
+            </a>
+            <a href={gymPath ? gymPath + '/' : '/member-app/'} className="text-slate-600 hover:text-slate-900 hover:underline">
+              Open member portal →
+            </a>
+          </div>
         </form>
-        <a
-          href={gymPath ? gymPath + '/' : '/member-app/'}
-          className="mt-4 block border-t border-slate-200 pt-3 text-center text-sm text-brand-700 underline"
-        >
-          Open member portal
-        </a>
       </Card>
     </main>
   );

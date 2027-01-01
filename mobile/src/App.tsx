@@ -18,7 +18,7 @@ import { TrainingPhoto } from './design/TrainingPhoto';
 import { ScreenHeading } from './design/ScreenHeading';
 import { styles } from './design/theme';
 import { DesktopNavigation, FeatureMenu, TabBar, featureScreens, type Screen } from './design/navigation';
-import { Action, Input, Panel, ResourceError } from './components/MemberUi';
+import { Action, Input, NoticeBanner, Panel, ResourceError } from './components/MemberUi';
 import { InstallMember } from './components/InstallMember';
 import { useResource } from './lib/useResource';
 import { ActivityScreen } from './features/activity/ActivityScreen';
@@ -161,7 +161,7 @@ function MemberApp() {
       {activeGym && (
         <View style={styles.topBar}>
           <View style={styles.topMark}>
-            <Feather name="activity" size={22} color="#c5f36b" />
+            <Feather name="activity" size={22} color="#D8FF3A" />
           </View>
           <Text style={styles.topGym} numberOfLines={2}>
             {activeGym.name}
@@ -188,11 +188,7 @@ function MemberApp() {
             </View>
           )}
           {(!activeGym || currentScreen === 'Home') && <InstallMember />}
-          {error ? (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {error}
-            </Text>
-          ) : null}
+          {error ? <NoticeBanner tone="error" message={error} /> : null}
           {booting ? (
             <ActivityIndicator />
           ) : !account ? (
@@ -234,6 +230,7 @@ function MemberApp() {
                   />
                   <Action
                     title="Use a different number"
+                    variant="secondary"
                     disabled={busy}
                     onPress={() => {
                       setSent(false);
@@ -333,6 +330,7 @@ function MemberApp() {
                   {activeId && account.modules.billing === 'ENABLED' && <WhatsAppPreference key={activeId} />}
                   <Action
                     title="Sign out"
+                    variant="secondary"
                     disabled={busy}
                     onPress={() =>
                       void run(async () => {
@@ -365,12 +363,23 @@ function HomeScreen({ screens, onSelect }: { screens: Screen[]; onSelect: (scree
     <>
       <View style={styles.membership}>
         <TrainingPhoto />
-        <View style={{ width: '68%', gap: 7 }}>
-          <Text accessibilityRole="header" style={styles.passLabel}>
-            GYM FLOOR PASS
-          </Text>
+        <View style={{ width: '78%', gap: 7 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <Text accessibilityRole="header" style={styles.passLabel}>
+              GYM FLOOR PASS
+            </Text>
+            <View
+              style={{
+                paddingHorizontal: 8,
+                paddingVertical: 2,
+                borderRadius: 999,
+                backgroundColor: 'rgba(216, 255, 58, 0.2)',
+              }}
+            >
+              <Text style={{ color: '#D8FF3A', fontSize: 11, fontWeight: '800' }}>{member.memberCode}</Text>
+            </View>
+          </View>
           <Text style={styles.cardName}>{member.fullName}</Text>
-          <Text style={{ color: '#e1e6df', fontSize: 13 }}>{member.memberCode}</Text>
           {membership ? (
             <>
               <Text style={styles.cardPlan}>
@@ -383,6 +392,7 @@ function HomeScreen({ screens, onSelect }: { screens: Screen[]; onSelect: (scree
                   month: 'short',
                   year: 'numeric',
                 })}
+                {membership.daysLeft >= 0 ? ` · ${membership.daysLeft}d left` : ''}
               </Text>
             </>
           ) : (
@@ -395,8 +405,8 @@ function HomeScreen({ screens, onSelect }: { screens: Screen[]; onSelect: (scree
             onPress={() => onSelect('Check in')}
             style={({ pressed }) => [styles.punch, { opacity: pressed ? 0.82 : 1 }]}
           >
-            <Feather name="map-pin" size={17} color="#132010" />
-            <Text style={{ fontWeight: '800', color: '#132010' }}>Punch in / out</Text>
+            <Feather name="map-pin" size={17} color="#1D1E25" />
+            <Text style={{ fontWeight: '800', color: '#1D1E25' }}>Punch in / out</Text>
           </Pressable>
         )}
       </View>
@@ -411,8 +421,8 @@ function HomeScreen({ screens, onSelect }: { screens: Screen[]; onSelect: (scree
           onPress={home.reload}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 }}
         >
-          <Feather name="refresh-cw" size={14} color="#34551e" />
-          <Text style={{ fontWeight: '600', color: '#34551e' }}>Refresh</Text>
+          <Feather name="refresh-cw" size={14} color="#514879" />
+          <Text style={{ fontWeight: '600', color: '#514879' }}>Refresh</Text>
         </Pressable>
       </View>
       <View style={[styles.stats, { flexWrap: 'wrap' }]}>
@@ -424,11 +434,11 @@ function HomeScreen({ screens, onSelect }: { screens: Screen[]; onSelect: (scree
           ] as const
         ).map(([icon, value, title]) => (
           <View key={icon} style={[styles.stat, { minWidth: 94, padding: 11 }]}>
-            <Feather name={icon} color="#527332" size={18} />
+            <Feather name={icon} color="#514879" size={18} />
             <Text style={styles.statValue} adjustsFontSizeToFit numberOfLines={1}>
               {value}
             </Text>
-            <Text style={{ color: '#506054', fontSize: 13 }}>{title}</Text>
+            <Text style={{ color: '#595766', fontSize: 13 }}>{title}</Text>
           </View>
         ))}
       </View>
@@ -447,10 +457,10 @@ function HomeScreen({ screens, onSelect }: { screens: Screen[]; onSelect: (scree
                 key={key}
                 accessibilityRole="button"
                 onPress={() => onSelect(key)}
-                style={({ pressed }) => [styles.trainingLink, pressed && { backgroundColor: '#edf5df' }]}
+                style={({ pressed }) => [styles.trainingLink, pressed && { backgroundColor: '#E9E5F8' }]}
               >
                 <View style={styles.featureGlyph}>
-                  <Feather name={icon} color="#34551e" size={20} />
+                  <Feather name={icon} color="#514879" size={20} />
                 </View>
                 <Text style={{ flex: 1, fontWeight: '700', color: '#17231d' }}>{title}</Text>
                 <Feather name="arrow-up-right" color="#536552" size={16} />
@@ -512,26 +522,38 @@ function AttendanceScreen() {
             }}
           />
         )}
-        <Action title={showQr ? 'Hide member QR' : 'Show member QR'} onPress={() => setShowQr(!showQr)} />
+        <Action
+          title={showQr ? 'Hide member QR' : 'Show member QR'}
+          variant="secondary"
+          onPress={() => setShowQr(!showQr)}
+        />
         {showQr && <MemberQr />}
-        {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
+        {message ? <NoticeBanner tone="success" message={message} /> : null}
       </Panel>
       <Panel title="Recent visits">
         {history.error ? (
           <ResourceError error={history.error} retry={history.reload} />
         ) : history.data?.length ? (
-          history.data.map((visit) => (
-            <Text key={visit.id}>
-              {visit.checkedInAt ? new Date(visit.checkedInAt).toLocaleString('en-IN') : visit.branchName} ·{' '}
-              {label(visit.outcome)}
-              {visit.checkedOutAt
-                ? ' · Checked out ' +
-                  new Date(visit.checkedOutAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-                : ''}
-            </Text>
+          history.data.map((visit, idx) => (
+            <View key={visit.id} style={[styles.invoice, idx === 0 && { borderTopWidth: 0, paddingTop: 2 }]}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.title}>
+                  {visit.checkedInAt ? new Date(visit.checkedInAt).toLocaleString('en-IN') : visit.branchName}
+                </Text>
+                <View style={styles.pill}>
+                  <Text style={styles.pillText}>{label(visit.outcome)}</Text>
+                </View>
+              </View>
+              {visit.checkedOutAt ? (
+                <Text style={styles.mutedText}>
+                  Checked out{' '}
+                  {new Date(visit.checkedOutAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                </Text>
+              ) : null}
+            </View>
           ))
         ) : (
-          <Text>{history.data ? 'No visits yet.' : 'Loading visits…'}</Text>
+          <Text style={styles.mutedText}>{history.data ? 'No visits yet.' : 'Loading visits…'}</Text>
         )}
       </Panel>
     </>
@@ -596,39 +618,43 @@ function InvoicesScreen({ online }: { online: boolean }) {
   }
   return (
     <Panel title="Invoices">
-      {paymentError ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {paymentError}
-        </Text>
+      {paymentError ? <NoticeBanner tone="error" message={paymentError} /> : null}
+      {paymentStarted ? (
+        <NoticeBanner tone="success" message="After paying in Razorpay, refresh to see the confirmed payment." />
       ) : null}
-      {paymentStarted ? <Text>After paying in Razorpay, refresh to see the confirmed payment.</Text> : null}
       {invoices.error ? (
         <ResourceError error={invoices.error} retry={invoices.reload} />
       ) : invoices.data?.length ? (
-        invoices.data.map((invoice) => (
-          <View key={invoice.id} style={styles.invoice}>
-            <Text style={styles.title}>{invoice.invoiceNumber}</Text>
-            <Text>
-              {inr(invoice.totalPaise)} · {label(invoice.status)}
+        invoices.data.map((invoice, idx) => (
+          <View key={invoice.id} style={[styles.invoice, idx === 0 && { borderTopWidth: 0, paddingTop: 2 }]}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.title}>{invoice.invoiceNumber}</Text>
+              <View style={styles.pill}>
+                <Text style={styles.pillText}>{label(invoice.status)}</Text>
+              </View>
+            </View>
+            <Text style={{ fontWeight: '700', color: '#24242D' }}>
+              {inr(invoice.totalPaise)} · <Text style={styles.mutedText}>Paid {inr(invoice.paidPaise)}</Text>
             </Text>
-            <Text>Paid {inr(invoice.paidPaise)}</Text>
             {online &&
               ['ISSUED', 'PARTIALLY_PAID'].includes(invoice.status) &&
               invoice.totalPaise - invoice.paidPaise >= 100 && (
-                <Action
-                  title={
-                    checkout === invoice.id ? 'Opening checkout…' : 'Pay ' + inr(invoice.totalPaise - invoice.paidPaise)
-                  }
-                  disabled={Boolean(checkout)}
-                  onPress={() => void pay(invoice)}
-                />
+                <View style={{ marginTop: 6 }}>
+                  <Action
+                    title={
+                      checkout === invoice.id ? 'Opening checkout…' : 'Pay ' + inr(invoice.totalPaise - invoice.paidPaise)
+                    }
+                    disabled={Boolean(checkout)}
+                    onPress={() => void pay(invoice)}
+                  />
+                </View>
               )}
           </View>
         ))
       ) : (
-        <Text>{invoices.data ? 'No invoices yet.' : 'Loading invoices…'}</Text>
+        <Text style={styles.mutedText}>{invoices.data ? 'No invoices yet.' : 'Loading invoices…'}</Text>
       )}
-      <Action title="Refresh invoices" disabled={Boolean(checkout)} onPress={invoices.reload} />
+      <Action title="Refresh invoices" variant="secondary" disabled={Boolean(checkout)} onPress={invoices.reload} />
     </Panel>
   );
 }
@@ -697,21 +723,17 @@ function ProgressScreen() {
           disabled={saving || ![weight, height, bodyFat].some((value) => value.trim())}
           onPress={() => void record()}
         />
-        {error ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {error}
-          </Text>
-        ) : null}
-        {saved ? <Text accessibilityRole="alert">Measurement saved.</Text> : null}
+        {error ? <NoticeBanner tone="error" message={error} /> : null}
+        {saved ? <NoticeBanner tone="success" message="Measurement saved." /> : null}
       </Panel>
       <Panel title="Measurement history">
         {history.error ? (
           <ResourceError error={history.error} retry={history.reload} />
         ) : history.data?.length ? (
-          history.data.map((entry) => (
-            <View key={entry.id} style={styles.invoice}>
+          history.data.map((entry, idx) => (
+            <View key={entry.id} style={[styles.invoice, idx === 0 && { borderTopWidth: 0, paddingTop: 2 }]}>
               <Text style={styles.title}>{entry.measuredOn}</Text>
-              <Text>
+              <Text style={styles.mutedText}>
                 {[
                   entry.weightKg !== null && `${entry.weightKg} kg`,
                   entry.heightCm !== null && `${entry.heightCm} cm`,
@@ -724,7 +746,7 @@ function ProgressScreen() {
             </View>
           ))
         ) : (
-          <Text>{history.data ? 'No measurements recorded.' : 'Loading measurements…'}</Text>
+          <Text style={styles.mutedText}>{history.data ? 'No measurements recorded.' : 'Loading measurements…'}</Text>
         )}
       </Panel>
     </>
@@ -748,14 +770,14 @@ function NotificationsScreen() {
       {notifications.error ? (
         <ResourceError error={notifications.error} retry={notifications.reload} />
       ) : notifications.data?.length ? (
-        notifications.data.map((notice) => (
-          <View key={notice.id} style={styles.invoice}>
+        notifications.data.map((notice, idx) => (
+          <View key={notice.id} style={[styles.invoice, idx === 0 && { borderTopWidth: 0, paddingTop: 2 }]}>
             <Text style={styles.title}>{messageTitles[notice.templateKey] ?? 'Gym update'}</Text>
-            <Text>{new Date(notice.createdAt).toLocaleString('en-IN')}</Text>
+            <Text style={styles.mutedText}>{new Date(notice.createdAt).toLocaleString('en-IN')}</Text>
           </View>
         ))
       ) : (
-        <Text>{notifications.data ? 'No notifications yet.' : 'Loading notifications…'}</Text>
+        <Text style={styles.mutedText}>{notifications.data ? 'No notifications yet.' : 'Loading notifications…'}</Text>
       )}
     </Panel>
   );

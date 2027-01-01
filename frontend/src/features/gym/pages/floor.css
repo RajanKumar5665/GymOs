@@ -1,80 +1,94 @@
 .gym-rail,
 .gym-login {
-  background: #151a17;
+  background: #1D1E25;
   color: white;
 }
+
 .gym-login {
-  background: radial-gradient(ellipse at top right, #37462b, transparent 60%), #151a17;
-  color: #172019;
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at top right, #34313F, transparent 60%), #191A20;
+  color: #24242D;
 }
+
 .gym-rail > div {
-  border-color: #ffffff20;
+  border-color: rgb(255 255 255 / 0.1);
 }
-.gym-rail > div p {
-  color: #acb9ae;
+
+.gym-rail nav {
+  scrollbar-color: #575462 #1D1E25;
+  scrollbar-width: thin;
 }
-.gym-rail > div p:first-child {
-  color: white;
-}
-.gym-rail > div svg {
-  color: #bef264;
-}
+
 .gym-rail nav a {
-  color: #d6ddd7;
+  color: #DAD7E6;
   min-height: 38px;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
 }
+
 .gym-rail nav a:hover {
-  background: #2a332b;
+  background: rgb(255 255 255 / 0.08);
+  color: #ffffff;
 }
+
 .gym-rail nav a[aria-current='page'] {
-  background: #c5f36b;
-  color: #182313;
+  background: #D8FF3A;
+  color: #1D1E25;
   font-weight: 700;
+  box-shadow: 0 2px 10px rgb(216 255 58 / 0.22);
 }
+
+.gym-rail nav a[aria-current='page'] svg {
+  color: #1D1E25;
+}
+
 .floor-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 22px;
-  padding: clamp(20px, 3vw, 34px);
-  background: radial-gradient(ellipse at 90% 50%, #455137, transparent 53%), #171c19;
+  border-radius: 24px;
+  padding: clamp(22px, 3.2vw, 36px);
+  background: radial-gradient(ellipse at 92% 48%, #3B374A, transparent 58%), #1D1E25;
   color: white;
+  box-shadow: 0 12px 32px rgb(15 23 19 / 0.14);
 }
+
 .floor-hero a {
   display: inline-flex;
   gap: 8px;
   align-items: center;
   min-height: 42px;
-  padding: 0 15px;
-  border: 1px solid #ffffff52;
-  border-radius: 11px;
-  font-weight: 650;
+  padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 12px;
+  font-weight: 600;
   font-size: 14px;
-  background: #222922;
+  background: rgb(255 255 255 / 0.09);
+  backdrop-filter: blur(6px);
 }
+
 .floor-hero .floor-primary {
-  background: #c5f36b;
-  color: #182313;
+  background: #D8FF3A;
+  color: #1D1E25;
   border-color: transparent;
+  font-weight: 700;
 }
+
 .floor-hero a:hover {
-  filter: brightness(1.14);
+  filter: brightness(1.08);
 }
+
 .floor-metric {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 19px;
-  border: 1px solid #dfe4db;
-  border-radius: 16px;
+  padding: 18px 20px;
+  border: 1px solid #DFDCE7;
+  border-radius: 18px;
   background: white;
   font-variant-numeric: tabular-nums;
-}
-.gym-rail > div:last-child {
-  color: #d6ddd7;
-}
-.gym-rail nav {
-  scrollbar-color: #566258 #151a17;
-  scrollbar-width: thin;
+  box-shadow: 0 1px 3px rgb(15 23 19 / 0.04);
 }
 
 .floor-hero::before,
@@ -83,87 +97,119 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, #090e0cdf, transparent 85%),
+    linear-gradient(95deg, rgb(26 26 34 / 0.92) 0%, rgb(26 26 34 / 0.72) 52%, rgb(26 26 34 / 0.25) 100%),
     url('./strength.jpg') center 56% / cover;
   pointer-events: none;
 }
-.gym-login {
-  position: relative;
-  isolation: isolate;
-}
+
 .gym-login::before {
   z-index: -1;
-  filter: brightness(0.55);
+  filter: brightness(0.6);
 }
+
 .network-hero::before {
   background-position: center 67%;
 }
-.floor-metric {
-  box-shadow: 0 2px 4px #19201005;
-}
+
 .floor-hero a:focus-visible,
 .gym-rail a:focus-visible {
-  outline: 3px solid white;
+  outline: 2px solid #D8FF3A;
   outline-offset: 2px;
 }
+
 @media (prefers-reduced-motion: no-preference) {
   .floor-hero::before {
-    animation: enter-gym 0.65s ease-out;
+    animation: enter-gym 0.6s ease-out;
   }
+
   @keyframes enter-gym {
     from {
-      transform: scale(1.04);
-      opacity: 0.4;
+      transform: scale(1.03);
+      opacity: 0.45;
     }
   }
+
   .floor-metric,
   .floor-hero a {
     transition:
-      transform 0.2s,
-      box-shadow 0.2s;
+      transform 0.18s ease,
+      box-shadow 0.18s ease,
+      border-color 0.18s ease;
   }
+
   a.floor-metric:hover,
   .floor-hero a:hover {
     transform: translateY(-2px);
-    box-shadow: 0 7px 16px #152f1712;
+    box-shadow: 0 10px 24px rgb(18 46 35 / 0.09);
+    border-color: #cbd7c8;
   }
 }
+
 @media (max-width: 1023px) {
   .vendor-rail {
-    position: relative;
-    padding-bottom: 10px;
+    padding: 14px 16px;
   }
+
   .vendor-rail nav {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
     white-space: nowrap;
   }
+
   .vendor-rail nav a {
     font-size: 13px;
-    padding: 8px 9px;
-  }
-  .vendor-rail .vendor-user {
-    position: absolute;
-    right: 16px;
-    top: 12px;
-    padding: 0;
-    border: 0;
-    margin: 0;
-  }
-  .vendor-user p {
-    display: none;
+    padding: 7px 11px;
   }
 }
+
 @media (max-width: 620px) {
   .floor-hero::before {
     background-position: 60% center;
-    opacity: 0.8;
+    opacity: 0.85;
   }
+
   .floor-metric {
-    padding: 14px;
+    padding: 15px;
   }
 }
+
 .class-banner::before {
   background:
-    linear-gradient(90deg, #07110eee, transparent 90%),
+    linear-gradient(90deg, rgb(7 17 14 / 0.94), rgb(7 17 14 / 0.35) 90%),
     url('./classes.jpg') 68% 30% / cover;
+}
+
+.gym-search {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.gym-search input, .gym-search button {
+  min-height: 44px;
+  border: 1px solid #cbc7d8;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 16px;
+}
+.gym-search input { min-width: 0; flex: 1; background: #faf9fc; color: #1d1e25; }
+.gym-search input:focus-visible, .gym-search button:focus-visible { outline: 2px solid #625789; outline-offset: 2px; }
+.gym-search button { background: #edeafa; color: #413866; font-weight: 650; }
+.floor-hero a { min-height: 44px; backdrop-filter: none; }
+.gym-rail nav a[aria-current='page'] { background: #c6c0f6; color: #1d1e25; box-shadow: none; }
+.gym-skeleton { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.gym-skeleton > div { min-height: 88px; background: #e4e1ec; border-radius: 16px; }
+.gym-skeleton > div:first-child { grid-column: 1 / -1; min-height: 190px; background: #35343e; }
+@media (prefers-reduced-motion: no-preference) {
+  .gym-search input { transition: background-color 140ms ease, border-color 140ms ease; }
+  .gym-search input:focus { background: white; border-color: #746797; }
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .floor-hero::before { animation: none; }
+  .floor-hero a:hover, a.floor-metric:hover { transform: none; }
+}
+@media (max-width: 620px) {
+  .vendor-rail nav a { min-height: 44px; }
+  .floor-hero { border-radius: 18px; }
 }
