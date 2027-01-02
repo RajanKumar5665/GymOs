@@ -8,6 +8,7 @@ import {
   ExpensePeriod,
   formatINR,
   rupeesToPaise,
+  type ClassAttendance,
   type ClassReservation,
   type ClassSession,
   type Expense,
@@ -27,6 +28,7 @@ import {
   Select,
   StatCard,
   Table,
+  Tabs,
   Td,
 } from '../../../components/ui';
 import { api } from '../../../lib/api';
@@ -74,7 +76,11 @@ export function ClassesPage() {
   const [adding, setAdding] = useState(false);
   const [cancel, setCancel] = useState<ClassSession | null>(null);
   const [roster, setRoster] = useState<ClassSession | null>(null);
-  const sessions = useQuery({ queryKey: ['class-schedule'], queryFn: () => api.get<ClassSession[]>('/admin/classes') });
+  const [view, setView] = useState<'upcoming' | 'past'>('upcoming');
+  const sessions = useQuery({
+    queryKey: ['class-schedule', view],
+    queryFn: () => api.get<ClassSession[]>('/admin/classes', { view }),
+  });
   const active = sessions.data?.filter((item) => !item.cancelledAt) ?? [];
   function schedule(template?: (typeof starterClasses)[number]) {
     create.reset();
@@ -82,6 +88,10 @@ export function ClassesPage() {
     setStarts('');
     setEnds('');
     setAdding(true);
+  }
+  function openRoster(item: ClassSession) {
+    mark.reset();
+    setRoster(item);
   }
   const reservations = useQuery({
     queryKey: ['class-roster', roster?.id],
@@ -113,6 +123,16 @@ export function ClassesPage() {
       setCancel(null);
     },
   });
+  const mark = useMutation({
+    mutationFn: (input: { memberId: string; attendance: ClassAttendance | null }) =>
+      api.put('/admin/classes/' + roster!.id + '/attendance', input),
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: ['class-roster', roster?.id] });
+      await refresh();
+    },
+  });
+  // The server opens attendance 30 minutes before the start.
+  const canMark = Boolean(roster && !roster.cancelledAt && Date.parse(roster.startsAt) - 30 * 60_000 <= Date.now());
   return (
     <>
       <PageHeader
@@ -157,7 +177,15 @@ export function ClassesPage() {
           </button>
         ))}
       </div>
-      <Card title="Class schedule">
+      <Tabs
+        value={view}
+        onChange={setView}
+        tabs={[
+          { value: 'upcoming', label: 'Upcoming' },
+          { value: 'past', label: 'Last 30 days' },
+        ]}
+      />
+      <Card title={view === 'past' ? 'Past classes' : 'Class schedule'}>
         {sessions.error ? (
           <ErrorBox error={sessions.error} />
         ) : sessions.isPending ? (
@@ -165,17 +193,22 @@ export function ClassesPage() {
         ) : (
           <div className="divide-y divide-stone-200">
             {!sessions.data.length && (
-              <p className="py-4 text-sm text-stone-600">Choose a beginner class above or schedule a custom session.</p>
+              <p className="py-4 text-sm text-stone-600">
+                {view === 'past'
+                  ? 'No classes ended in the last 30 days.'
+                  : 'Choose a beginner class above or schedule a custom session.'}
+              </p>
             )}
             {sessions.data.map((item) => {
               const started = Date.parse(item.startsAt) <= Date.now();
+              const ended = Date.parse(item.endsAt) <= Date.now();
               return (
                 <article key={item.id} className="grid items-center gap-4 py-4 md:grid-cols-[2fr_1fr_auto]">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold">{item.name}</h3>
                       <Badge color={item.cancelledAt ? 'red' : started ? 'blue' : 'green'}>
-                        {item.cancelledAt ? 'Cancelled' : started ? 'In progress' : 'Scheduled'}
+                        {item.cancelledAt ? 'Cancelled' : ended ? 'Finished' : started ? 'In progress' : 'Scheduled'}
                       </Badge>
                     </div>
                     <p className="mt-1 text-sm text-stone-600">
@@ -185,11 +218,14 @@ export function ClassesPage() {
                   <div className="text-sm">
                     <span>
                       {item.bookedCount} / {item.capacity} booked
+                      {item.attendedCount > 0 && ' · ' + item.attendedCount + ' attended'}
                     </span>
                     <div className="my-1.5 h-1.5 overflow-hidden rounded-full bg-stone-100">
                       <div
                         className="h-full rounded-full bg-lime-700 motion-safe:transition-all"
-                        style={{ width: Math.min(100, (100 * item.bookedCount) / item.capacity) + '%' }}
+                        style={{
+                          width: Math.min(100, (100 * item.bookedCount) / item.capacity) + '%',
+                        }}
                       />
                     </div>
                     {item.waitlistCount > 0 && (
@@ -197,8 +233,8 @@ export function ClassesPage() {
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button variant="ghost" size="sm" onClick={() => setRoster(item)}>
-                      Roster
+                    <Button variant="ghost" size="sm" onClick={() => openRoster(item)}>
+                      {started ? 'Attendance' : 'Roster'}
                     </Button>
                     {!item.cancelledAt && !started && (
                       <Button
@@ -300,19 +336,47 @@ export function ClassesPage() {
         ) : reservations.isPending ? (
           <Loading />
         ) : (
-          <Table head={['Member', 'Code', 'Reservation']} empty={!reservations.data.length}>
-            {reservations.data.map((member) => (
-              <tr key={member.memberId}>
-                <Td>{member.fullName}</Td>
-                <Td>{member.memberCode}</Td>
-                <Td>
-                  <Badge color={member.status === 'BOOKED' ? 'green' : 'amber'}>
-                    {member.status === 'BOOKED' ? 'Confirmed' : 'Waitlisted'}
-                  </Badge>
-                </Td>
-              </tr>
-            ))}
-          </Table>
+          <div className="space-y-3">
+            {mark.error && <ErrorBox error={mark.error} />}
+            {!canMark && !roster?.cancelledAt && (
+              <p className="text-sm text-muted-foreground">Attendance opens 30 minutes before the class.</p>
+            )}
+            <Table head={['Member', 'Code', canMark ? 'Attendance' : 'Reservation']} empty={!reservations.data.length}>
+              {reservations.data.map((member) => (
+                <tr key={member.memberId}>
+                  <Td>{member.fullName}</Td>
+                  <Td>{member.memberCode}</Td>
+                  <Td>
+                    {canMark && member.status === 'BOOKED' ? (
+                      <div className="flex gap-1">
+                        {(['ATTENDED', 'NO_SHOW'] as const).map((value) => (
+                          <Button
+                            key={value}
+                            size="sm"
+                            aria-pressed={member.attendance === value}
+                            variant={member.attendance === value ? 'primary' : 'secondary'}
+                            disabled={mark.isPending}
+                            onClick={() =>
+                              mark.mutate({
+                                memberId: member.memberId,
+                                attendance: member.attendance === value ? null : value,
+                              })
+                            }
+                          >
+                            {value === 'ATTENDED' ? 'Came' : 'No-show'}
+                          </Button>
+                        ))}
+                      </div>
+                    ) : (
+                      <Badge color={member.status === 'BOOKED' ? 'green' : 'amber'}>
+                        {member.status === 'BOOKED' ? 'Confirmed' : 'Waitlisted'}
+                      </Badge>
+                    )}
+                  </Td>
+                </tr>
+              ))}
+            </Table>
+          </div>
         )}
       </Modal>
     </>
@@ -323,7 +387,10 @@ export function ExpensesPage() {
   const cache = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [voiding, setVoiding] = useState<Expense | null>(null);
-  const [period, setPeriod] = useState(() => ({ from: todayISO().slice(0, 7) + '-01', to: todayISO() }));
+  const [period, setPeriod] = useState(() => ({
+    from: todayISO().slice(0, 7) + '-01',
+    to: todayISO(),
+  }));
   const parsed = ExpensePeriod.safeParse(period);
   const ledger = useQuery({
     queryKey: ['expenses', period],
@@ -359,7 +426,10 @@ export function ExpensesPage() {
   function submitVoid(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (voiding)
-      voidExpense.mutate({ id: voiding.id, reason: String(new FormData(event.currentTarget).get('reason')) });
+      voidExpense.mutate({
+        id: voiding.id,
+        reason: String(new FormData(event.currentTarget).get('reason')),
+      });
   }
   return (
     <>

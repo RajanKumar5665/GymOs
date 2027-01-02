@@ -1,15 +1,26 @@
 import { gymPath } from '../../../lib/gym-path';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Button, Card, ErrorBox, Field, Input, Loading, PageHeader } from '../../../components/ui';
+import {
+  Button,
+  Card,
+  ErrorBox,
+  Field,
+  Input,
+  Loading,
+  MobileInput,
+  PasswordInput,
+  PageHeader,
+} from '../../../components/ui';
+import { AuthCard } from '../AuthCard';
 import { api, errorMessage } from '../../../lib/api';
 import { formatDateTime } from '../../../lib/format';
 
 export function ForgotPassword() {
-  const [email, setEmail] = useState('');
-  const send = useMutation({ mutationFn: () => api.post('/admin/auth/forgot-password', { email }) });
+  const [mobile, setMobile] = useState('');
+  const send = useMutation({ mutationFn: () => api.post('/admin/auth/forgot-password', { email: mobile }) });
   return (
-    <AccountCard title="Reset staff password">
+    <AuthCard title="Reset your password">
       {send.isSuccess ? (
         <p>Check WhatsApp on your verified number for a reset link if you have access to this gym.</p>
       ) : (
@@ -20,8 +31,8 @@ export function ForgotPassword() {
             send.mutate();
           }}
         >
-          <Field label="Mobile number or email">
-            <Input autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          <Field label="Mobile number">
+            <MobileInput autoComplete="username" value={mobile} onChange={setMobile} required />
           </Field>
           {send.error && <ErrorBox error={errorMessage(send.error)} />}
           <Button type="submit" loading={send.isPending}>
@@ -32,18 +43,22 @@ export function ForgotPassword() {
       <a href={gymPath + '/admin'} className="mt-4 block text-sm text-brand-700 underline">
         Back to sign-in
       </a>
-    </AccountCard>
+    </AuthCard>
   );
 }
 
 export function ResetStaffPassword({ token }: { token: string }) {
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const reset = useMutation({
-    mutationFn: () => api.post('/admin/auth/reset-password', { token, password }),
+    mutationFn: async () => {
+      if (password !== confirm) throw new Error('Passwords do not match');
+      return api.post('/admin/auth/reset-password', { token, password });
+    },
     onSuccess: () => window.location.replace(gymPath + '/admin'),
   });
   return (
-    <AccountCard title="Choose a new password">
+    <AuthCard title="Choose a new password">
       <form
         className="space-y-3"
         onSubmit={(event) => {
@@ -52,8 +67,7 @@ export function ResetStaffPassword({ token }: { token: string }) {
         }}
       >
         <Field label="New password" hint="At least 10 characters">
-          <Input
-            type="password"
+          <PasswordInput
             autoComplete="new-password"
             required
             minLength={10}
@@ -62,22 +76,20 @@ export function ResetStaffPassword({ token }: { token: string }) {
             onChange={(event) => setPassword(event.target.value)}
           />
         </Field>
+        <Field label="Confirm password">
+          <PasswordInput
+            autoComplete="new-password"
+            required
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+          />
+        </Field>
         {reset.error && <ErrorBox error={errorMessage(reset.error)} />}
         <Button type="submit" loading={reset.isPending}>
           Save password
         </Button>
       </form>
-    </AccountCard>
-  );
-}
-
-function AccountCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <Card title={title} className="w-full max-w-sm">
-        {children}
-      </Card>
-    </main>
+    </AuthCard>
   );
 }
 

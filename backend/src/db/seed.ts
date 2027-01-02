@@ -25,8 +25,13 @@ import { vendorRepo } from '../modules/vendor/vendor.repo';
 import { DEFAULT_ROLE_PERMISSIONS } from '@gymos/shared';
 
 const VENDOR = { email: 'vendor@gymos.local', password: 'VendorPass#2026' };
-const OWNER = { email: 'owner@ironclub.local', password: 'OwnerPass#2026', name: 'Rohan Mehta' };
-const DESK = { email: 'desk@ironclub.local', password: 'DeskPass#2026', name: 'Priya Singh' };
+const OWNER = {
+  email: 'owner@ironclub.local',
+  phone: '+919811100001',
+  password: 'OwnerPass#2026',
+  name: 'Rohan Mehta',
+};
+const DESK = { email: 'desk@ironclub.local', phone: '+919811100002', password: 'DeskPass#2026', name: 'Priya Singh' };
 
 const MEMBERS = [
   ['Aarav Sharma', '9876500001'],
@@ -39,12 +44,18 @@ const MEMBERS = [
   ['Meera Joshi', '9876500008'],
 ] as const;
 
-async function ensureStaff(tenantId: string, who: { email: string; password: string; name: string }, roleKey: string) {
+async function ensureStaff(
+  tenantId: string,
+  who: { email: string; phone: string; password: string; name: string },
+  roleKey: string,
+) {
   return withTenant(tenantId, async (db) => {
     let identity = await authRepo.findIdentityByEmail(db, who.email);
     if (!identity)
       identity = await authRepo.createIdentity(db, {
         email: who.email,
+        phone: who.phone,
+        phoneVerified: true,
         fullName: who.name,
         passwordHash: await hashPassword(who.password),
         emailVerified: true,

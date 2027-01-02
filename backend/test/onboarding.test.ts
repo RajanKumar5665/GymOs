@@ -1,4 +1,6 @@
 import { config } from '../src/config';
+import { withPlatform } from '../src/db/sql';
+import { authRepo } from '../src/modules/auth/auth.repo';
 import { messaging } from '../src/integrations/messaging';
 import { randomUUID } from 'node:crypto';
 import { Resolver } from 'node:dns/promises';
@@ -72,20 +74,54 @@ describe('platform onboarding and portal boundaries', () => {
       const preview = await api().get(`${auth}/invitations/${token}`).set('Host', host).expect(200);
       expect(preview.body.data.hasAccount).toBe(false);
       const password = 'OwnerChosenPass#1';
-      await api()
+      expect(preview.body.data.mobile).toBe('••••••' + input.ownerPhone.slice(-4));
+      const set = await api()
         .post(auth + '/set-password')
         .set('Host', host)
-        .send({ token, fullName: input.ownerName, password, acceptTerms: true })
+        .send({ token, password, acceptTerms: true })
         .expect(200);
+      expect(set.body.data).toEqual({ passwordSet: true, mobile: input.ownerPhone });
+      expect(set.headers['set-cookie']).toBeUndefined();
       await api()
         .post(auth + '/sign-in')
         .set('Host', host)
-        .send({ email: input.ownerEmail, password })
+        .send({ email: input.ownerPhone.slice(3), password })
         .expect(200);
     } finally {
       Object.assign(config, { APP_BASE_DOMAIN, WHATSAPP_ACCESS_TOKEN, DEV_EXPOSE_OTP, isProd });
       messaging.setProvider({ send: () => Promise.resolve({ providerMessageId: 'test' }) });
     }
+  });
+
+  it('never creates an owner who cannot sign in with the invited mobile number', async () => {
+    const invite = (id: string) => platformToken(api().post(`${base}/tenants/${id}/super-admin/invitation`));
+    const open = async (input: ReturnType<typeof tenantInput>, password: string) => {
+      const id = (await create(input).expect(201)).body.data.id;
+      const link = new URL((await invite(id).expect(201)).body.data.inviteUrl);
+      const token = new URLSearchParams(link.hash.slice(1)).get('token');
+      return api()
+        .post('/api/v1/admin/auth/set-password')
+        .set('Host', `${input.slug}.localhost`)
+        .send({ token, password, acceptTerms: true });
+    };
+    // A member account without a password cannot be claimed through a hand-shared link.
+    const member = tenantInput();
+    await withPlatform((db) => authRepo.createIdentity(db, { phone: member.ownerPhone, fullName: 'Member' }));
+    const blocked = await create(member).expect(201);
+    expect((await invite(blocked.body.data.id)).body.error.code).toBe('CONFLICT');
+
+    // A second gym with the same mobile and a new email joins the account after its password is proven.
+    const first = tenantInput();
+    expect((await open(first, 'FirstGymPass#1')).status).toBe(200);
+    const second = { ...tenantInput(), ownerPhone: first.ownerPhone };
+    expect((await open(second, 'SomethingElse#1')).body.error.code).toBe('INVALID_CREDENTIALS');
+    const third = { ...tenantInput(), ownerPhone: first.ownerPhone };
+    expect((await open(third, 'FirstGymPass#1')).status).toBe(200);
+    await api()
+      .post('/api/v1/admin/auth/sign-in')
+      .set('Host', `${third.slug}.localhost`)
+      .send({ email: first.ownerPhone, password: 'FirstGymPass#1' })
+      .expect(200);
   });
 
   it('includes legacy trial gyms in the Live dashboard drill-down', async () => {
@@ -152,18 +188,6 @@ describe('platform onboarding and portal boundaries', () => {
     await acceptance(second, 'vendor.localhost').expect(404);
     const activated = await acceptance(second).expect(200);
     expect(activated.body.data.passwordSet).toBe(true);
-    const invitationCookie = activated.headers['set-cookie']?.[0]?.split(';')[0];
-    expect(invitationCookie).toMatch(/^gymos_srt=/);
-    const resumed = await api()
-      .post('/api/v1/admin/auth/refresh')
-      .set('Host', host)
-      .set('Cookie', invitationCookie!)
-      .expect(200);
-    await api()
-      .get('/api/v1/admin/auth/me')
-      .set('Host', host)
-      .set('Authorization', 'Bearer ' + resumed.body.data.accessToken)
-      .expect(200);
     expect((await acceptance(second)).status).toBeGreaterThanOrEqual(400);
 
     const login = await api()

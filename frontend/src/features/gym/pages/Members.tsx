@@ -23,6 +23,7 @@ import {
 } from '../../../components/ui';
 import { Can, useGym } from '../GymApp';
 import { LuDownload, LuUpload, LuUserRoundPlus } from 'react-icons/lu';
+import { MemberPicker, type PickedMember } from '../MemberPicker';
 import { downloadMemberTemplate, exportMembers, parseMemberCsv } from './memberCsv';
 
 const FILTERS = [
@@ -40,12 +41,16 @@ export function MembersPage() {
   const membership = params.get('membership') ?? '';
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
-  const download = useMutation({ mutationFn: () => exportMembers({ q, membership }) });
+  const download = useMutation({
+    mutationFn: () => exportMembers({ q, membership }),
+  });
 
   const list = useInfiniteQuery({
     queryKey: ['members', q, membership],
     queryFn: ({ pageParam }) =>
-      request<MemberSummary[]>('/gym/members', { query: { q, membership, cursor: pageParam, limit: 50 } }),
+      request<MemberSummary[]>('/gym/members', {
+        query: { q, membership, cursor: pageParam, limit: 50 },
+      }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
   });
@@ -155,11 +160,17 @@ export function MembersPage() {
   );
 }
 
+interface ImportResult {
+  imported: number;
+  memberships: number;
+  openingDuePaise: number;
+}
+
 function ImportMemberModal({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [preview, setPreview] = useState<ReturnType<typeof parseMemberCsv>>();
   const [fileError, setFileError] = useState('');
-  const [result, setResult] = useState<number>();
+  const [result, setResult] = useState<ImportResult>();
   const [branch, setBranch] = useState('');
   const branches = useQuery({
     queryKey: ['branches'],
@@ -167,9 +178,12 @@ function ImportMemberModal({ onClose }: { onClose: () => void }) {
   });
   const upload = useMutation({
     mutationFn: (data: ReturnType<typeof parseMemberCsv>) =>
-      api.post<{ imported: number }>('/admin/members/import', { ...data, homeBranchId: branch || undefined }),
-    onSuccess: ({ imported }) => {
-      setResult(imported);
+      api.post<ImportResult>('/admin/members/import', {
+        ...data,
+        homeBranchId: branch || undefined,
+      }),
+    onSuccess: (saved) => {
+      setResult(saved);
       setPreview(undefined);
       void qc.invalidateQueries({ queryKey: ['members'] });
     },
@@ -178,7 +192,12 @@ function ImportMemberModal({ onClose }: { onClose: () => void }) {
     <Modal open onClose={upload.isPending ? () => {} : onClose} title="Import members">
       <div className="space-y-4">
         <p className="text-sm text-slate-600">
-          Upload up to 50 member profiles per CSV. The import checks the entire file before saving.
+          Upload up to 50 members per CSV. Nothing is saved if any row has a mistake.
+        </p>
+        <p className="text-sm text-slate-600">
+          To bring running memberships, fill <b>plan</b> (the exact plan name in GymOS) and <b>plan_end</b>{' '}
+          (31/03/2027). Put any unpaid amount in <b>due_rupees</b>; it becomes an opening balance invoice without GST.
+          Members may get your automatic welcome message.
         </p>
         <Button variant="secondary" onClick={downloadMemberTemplate}>
           Download CSV template
@@ -217,7 +236,12 @@ function ImportMemberModal({ onClose }: { onClose: () => void }) {
         </Field>
         {fileError && <ErrorBox error={new Error(fileError)} />}
         {upload.error && <ErrorBox error={upload.error} />}
-        {result !== undefined && <p role="status">Imported {result} member profiles.</p>}
+        {result && (
+          <p role="status">
+            Imported {result.imported} members, {result.memberships} memberships and {formatINR(result.openingDuePaise)}{' '}
+            in opening balances.
+          </p>
+        )}
         {preview && (
           <>
             <p role="status">{preview.members.length} records ready to import.</p>
@@ -225,6 +249,8 @@ function ImportMemberModal({ onClose }: { onClose: () => void }) {
               {preview.members.map((member, index) => (
                 <li key={index}>
                   {member.fullName} · {member.phone}
+                  {member.plan && ' · ' + member.plan + ' until ' + formatDate(member.planEndsOn)}
+                  {member.duePaise ? ' · ' + formatINR(member.duePaise) + ' due' : ''}
                 </li>
               ))}
             </ul>
@@ -243,6 +269,7 @@ type Form = z.input<typeof MemberCreateInput>;
 function AddMemberModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const nav = useNavigate();
+  const [referrer, setReferrer] = useState<PickedMember | null>(null);
   const form = useForm<Form>({
     resolver: zodResolver(MemberCreateInput),
     defaultValues: { source: 'WALK_IN', tags: [] },
@@ -259,6 +286,7 @@ function AddMemberModal({ open, onClose }: { open: boolean; onClose: () => void 
     onSuccess: (m) => {
       qc.invalidateQueries({ queryKey: ['members'] });
       form.reset();
+      setReferrer(null);
       onClose();
       nav(`/members/${m.id}?sell=1`);
     },
@@ -275,7 +303,7 @@ function AddMemberModal({ open, onClose }: { open: boolean; onClose: () => void 
       <form
         onSubmit={form.handleSubmit((v) => {
           const source = choices.find((choice) => choice.code === v.source)?.code ?? choices[0]?.code;
-          if (source) create.mutate({ ...v, source });
+          if (source) create.mutate({ ...v, source, referredByMemberId: referrer?.id });
         })}
         className="space-y-3"
       >
@@ -312,6 +340,7 @@ function AddMemberModal({ open, onClose }: { open: boolean; onClose: () => void 
             </Select>
           </Field>
         </div>
+        <MemberPicker label="Referred by (optional)" value={referrer} onChange={setReferrer} />
         {create.error && <ErrorBox error={errorMessage(create.error)} />}
         {sources.error && <ErrorBox error={errorMessage(sources.error)} />}
         {!sources.isLoading && !sources.error && choices.length === 0 && (

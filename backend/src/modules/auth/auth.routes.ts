@@ -19,7 +19,7 @@ import {
   requireStaff,
   requireVendor,
 } from '../../middleware/auth';
-import { authLimiter, otpSendLimiter } from '../../middleware/rate-limit';
+import { authLimiter, otpSendLimiter, refreshLimiter } from '../../middleware/rate-limit';
 import { authController as c } from './auth.controller';
 
 const TokenParam = z.object({ token: z.string().min(20).max(100) });
@@ -30,7 +30,7 @@ export const authRouter = Router();
 authRouter.post('/otp/request', publicRoute(), otpSendLimiter, validate({ body: OtpRequestInput }), c.requestOtp);
 authRouter.post('/otp/verify', publicRoute(), authLimiter, validate({ body: OtpVerifyInput }), c.verifyOtp);
 authRouter.post('/login', publicRoute(), authLimiter, validate({ body: LoginInput }), c.login);
-authRouter.post('/refresh', publicRoute(), authLimiter, c.refresh);
+authRouter.post('/refresh', publicRoute(), refreshLimiter, c.refresh);
 authRouter.post('/logout', publicRoute(), c.logout);
 authRouter.post(
   '/switch-tenant',
@@ -50,7 +50,7 @@ authRouter.post(
 
 export const vendorAuthRouter = Router();
 vendorAuthRouter.post('/login', publicRoute(), authLimiter, validate({ body: VendorLoginInput }), c.vendorLogin);
-vendorAuthRouter.post('/refresh', publicRoute(), authLimiter, c.vendorRefresh);
+vendorAuthRouter.post('/refresh', publicRoute(), refreshLimiter, c.vendorRefresh);
 vendorAuthRouter.post('/logout', publicRoute(), c.vendorLogout);
 vendorAuthRouter.get('/me', requireVendor(), c.vendorMe);
 
@@ -62,13 +62,13 @@ platformAuthRouter.post(
   validate({ body: PortalLogin.extend({ totp: VendorLoginInput.shape.totp }) }),
   c.vendorLogin,
 );
-platformAuthRouter.post('/refresh', publicRoute(), authLimiter, c.vendorRefresh);
+platformAuthRouter.post('/refresh', publicRoute(), refreshLimiter, c.vendorRefresh);
 platformAuthRouter.post('/sign-out', publicRoute(), c.vendorLogout);
 platformAuthRouter.get('/me', requireVendor(), c.vendorMe);
 
 export const staffAuthRouter = Router();
 staffAuthRouter.post('/sign-in', publicRoute(), authLimiter, validate({ body: PortalLogin }), c.login);
-staffAuthRouter.post('/refresh', publicRoute(), authLimiter, c.refresh);
+staffAuthRouter.post('/refresh', publicRoute(), refreshLimiter, c.refresh);
 staffAuthRouter.post('/sign-out', publicRoute(), c.logout);
 staffAuthRouter.get('/me', requireStaff, c.me);
 staffAuthRouter.get('/invitations/:token', publicRoute(), validate({ params: TokenParam }), c.previewInvitation);
@@ -76,7 +76,7 @@ staffAuthRouter.post(
   '/set-password',
   publicRoute(),
   authLimiter,
-  validate({ body: AcceptInvitationInput.extend(TokenParam.shape) }),
+  validate({ body: AcceptInvitationInput.partial({ fullName: true }).extend(TokenParam.shape) }),
   c.setPassword,
 );
 staffAuthRouter.post(
@@ -106,7 +106,7 @@ staffAuthRouter.delete('/sessions/:id', requireStaff, validate({ params: IdParam
 export const memberAuthRouter = Router();
 memberAuthRouter.post('/otp/request', publicRoute(), otpSendLimiter, validate({ body: OtpRequestInput }), c.requestOtp);
 memberAuthRouter.post('/otp/verify', publicRoute(), authLimiter, validate({ body: OtpVerifyInput }), c.verifyOtp);
-memberAuthRouter.post('/refresh', publicRoute(), authLimiter, c.refresh);
+memberAuthRouter.post('/refresh', publicRoute(), refreshLimiter, c.refresh);
 memberAuthRouter.post('/sign-out', publicRoute(), c.logout);
 memberAuthRouter.get('/me', requireMemberIdentity, c.me);
 memberAuthRouter.post(

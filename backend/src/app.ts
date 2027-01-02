@@ -29,10 +29,13 @@ import { branchesRouter } from './modules/branches/branches.routes';
 import { memberClassesRouter, staffClassesRouter } from './modules/classes/classes.routes';
 import { expensesRouter } from './modules/expenses/expenses.routes';
 import { memberFeedbackRouter, staffFeedbackRouter } from './modules/feedback/feedback.routes';
+import { memberChallengesRouter, staffChallengesRouter } from './modules/challenges/challenges.routes';
+import { memberTrainingRouter, staffTrainingRouter } from './modules/training/training.routes';
 import { memberCoachingRouter, staffCoachingRouter } from './modules/coaching/coaching.routes';
 import { insightsRouter } from './modules/insights/insights.routes';
 import { inventoryRouter, posRouter } from './modules/commerce/commerce.routes';
 import { couponsRouter, memberCampaignRouter, staffCampaignRouter } from './modules/promotions/promotions.routes';
+import { referralsRouter } from './modules/referrals/referrals.routes';
 import {
   memberCheckoutRouter,
   onlinePaymentsRouter,
@@ -140,11 +143,14 @@ export function buildApiRouter(): Router {
   staff.use('/expenses', expensesRouter);
   staff.use('/feedback', staffFeedbackRouter);
   staff.use('/coaching', staffCoachingRouter);
+  staff.use('/training', staffTrainingRouter);
+  staff.use('/challenges', staffChallengesRouter);
   staff.use('/insights', insightsRouter);
   staff.use('/inventory', inventoryRouter);
   staff.use('/pos', posRouter);
   staff.use('/campaigns', staffCampaignRouter);
   staff.use('/coupons', couponsRouter);
+  staff.use('/referrals', referralsRouter);
   staff.use('/online-payments', onlinePaymentsRouter);
   staff.use('/invoice-whatsapp', staffInvoiceWhatsApp);
   staff.use('/staff', staffRouter);
@@ -166,6 +172,8 @@ export function buildApiRouter(): Router {
   api.use(['/me/classes', '/member/classes'], memberClassesRouter);
   api.use(['/me/feedback', '/member/feedback'], memberFeedbackRouter);
   api.use(['/me/coaching', '/member/coaching'], memberCoachingRouter);
+  api.use(['/me/training', '/member/training'], memberTrainingRouter);
+  api.use(['/me/challenges', '/member/challenges'], memberChallengesRouter);
   api.use(['/me/campaigns', '/member/campaigns'], memberCampaignRouter);
   api.use(['/me/invoice-whatsapp', '/member/invoice-whatsapp'], memberInvoiceWhatsApp);
   api.use('/kiosk', kioskRouter);
@@ -237,8 +245,11 @@ export function createApp() {
   app.use((req, res, next) => {
     const scoped = /^\/api\/g\/([a-z][a-z0-9-]*[a-z0-9])\/(v1\/.*)$/.exec(req.url);
     if (!scoped) return next();
-    if (req.headers.host !== config.APP_BASE_DOMAIN || !config.APP_BASE_DOMAIN.endsWith('.vercel.app') ||
-        !/^v1\/(?:public|admin|gym|auth|kiosk)(?:\/|\?|$)/.test(scoped[2]!)) {
+    if (
+      req.headers.host !== config.APP_BASE_DOMAIN ||
+      !config.APP_BASE_DOMAIN.endsWith('.vercel.app') ||
+      !/^v1\/(?:public|admin|gym|auth|kiosk)(?:\/|\?|$)/.test(scoped[2]!)
+    ) {
       return res.status(404).end();
     }
     req.headers.host = scoped[1] + '.' + config.APP_BASE_DOMAIN;

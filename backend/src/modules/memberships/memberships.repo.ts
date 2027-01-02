@@ -64,6 +64,15 @@ export const membershipsRepo = {
     return r.end;
   },
 
+  lockLatestRunning(db: Db, tenantId: string, memberId: string, today: string) {
+    return db.maybeOne<{ id: string; endDate: string }>(
+      sql`SELECT id, end_date AS "endDate" FROM gym.memberships
+          WHERE tenant_id = $1 AND member_id = $2 AND status <> 'CANCELLED' AND end_date >= $3::date
+          ORDER BY end_date DESC LIMIT 1 FOR UPDATE`,
+      [tenantId, memberId, today],
+    );
+  },
+
   async overlaps(db: Db, tenantId: string, memberId: string, start: string, end: string): Promise<boolean> {
     const r = await db.one<{ x: boolean }>(
       sql`SELECT EXISTS (SELECT 1 FROM gym.memberships WHERE tenant_id = $1 AND member_id = $2 AND status <> 'CANCELLED'
@@ -83,7 +92,7 @@ export const membershipsRepo = {
       startDate: string;
       endDate: string;
       status: MembershipStatus;
-      invoiceId: string;
+      invoiceId: string | null;
       renewedFromId: string | null;
       createdBy: string | null;
     },

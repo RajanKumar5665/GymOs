@@ -189,14 +189,26 @@ export const MemberCreateInput = z.object({
   tags: z.array(z.string().trim().min(1).max(30)).max(20).default([]),
   emergencyContact: z.object({ name: z.string().trim().max(120), phone }).optional(),
   notes: optionalText(2000),
+  referredByMemberId: uuid.optional(),
 });
 export type MemberCreateInput = z.infer<typeof MemberCreateInput>;
 
-export const MemberUpdateInput = MemberCreateInput.omit({ source: true }).partial();
+export const MemberUpdateInput = MemberCreateInput.omit({ source: true, referredByMemberId: true }).partial();
 
 export const MemberImportInput = z.object({
   members: z
-    .array(MemberCreateInput.pick({ fullName: true, phone: true, email: true }))
+    .array(
+      MemberCreateInput.pick({ fullName: true, phone: true, email: true })
+        .extend({
+          plan: z.string().trim().min(1).max(120).optional(),
+          planEndsOn: isoDate.optional(),
+          duePaise: paise.optional(),
+        })
+        .refine((row) => Boolean(row.plan) === Boolean(row.planEndsOn), {
+          path: ['planEndsOn'],
+          message: 'Give both the plan and its end date, or neither',
+        }),
+    )
     .min(1)
     .max(50),
   homeBranchId: uuid.optional(),

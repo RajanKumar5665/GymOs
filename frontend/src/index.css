@@ -1,4 +1,49 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* shadcn/ui tokens, mapped to the GymOS palette. */
+:root {
+  --radius: 0.625rem;
+  --background: #ffffff;
+  --foreground: #24242d;
+  --card: #ffffff;
+  --card-foreground: #24242d;
+  --primary: #514879;
+  --primary-foreground: #ffffff;
+  --secondary: #efedf5;
+  --secondary-foreground: #34333e;
+  --muted: #efedf5;
+  --muted-foreground: #62606e;
+  --accent: #f4f2fc;
+  --accent-foreground: #24242d;
+  --destructive: #c81e1e;
+  --border: #e2dfea;
+  --input: #d3cfde;
+  --ring: #8d83bb;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
 
 @theme {
   --color-brand-50: #F4F2FC;
@@ -17,10 +62,22 @@
 }
 
 @layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--primary);
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
-    color: #24242D;
+    color: var(--foreground);
   }
 
   button:not(:disabled),

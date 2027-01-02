@@ -31,12 +31,22 @@ function parseRows(csv: string) {
   return rows;
 }
 
+/** Accepts 2027-03-31, and 31/03/2027 or 31-03-2027 as spreadsheets in India write it. */
+function isoDay(value: string | undefined) {
+  const local = value?.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  return local ? [local[3], local[2]!.padStart(2, '0'), local[1]!.padStart(2, '0')].join('-') : value || undefined;
+}
+
 export function parseMemberCsv(text: string) {
   const [header = [], ...rows] = parseRows(text.replace(/^\uFEFF/, ''));
   const columns = header.map((value) => value.toLowerCase());
   const name = columns.indexOf('full_name');
   const phone = columns.indexOf('phone');
   const email = columns.indexOf('email');
+  const plan = columns.indexOf('plan');
+  const planEnd = columns.indexOf('plan_end');
+  const dueRupees = columns.indexOf('due_rupees');
+  const duePaise = columns.indexOf('due_paise');
   if (name < 0 || phone < 0 || new Set(columns).size !== columns.length) {
     throw new Error('Use a single header row containing full_name and phone. Email is optional.');
   }
@@ -48,6 +58,9 @@ export function parseMemberCsv(text: string) {
       fullName: row[name],
       phone: row[phone]?.replace(/^'(?=\+\d+$)/, ''),
       email: row[email] || undefined,
+      plan: row[plan] || undefined,
+      planEndsOn: isoDay(row[planEnd]),
+      duePaise: row[dueRupees] ? Math.round(Number(row[dueRupees]) * 100) : Number(row[duePaise] || 0) || undefined,
     })),
   });
   if (!result.success) {
@@ -77,7 +90,7 @@ function downloadCsv(name: string, content: string) {
 }
 
 export function downloadMemberTemplate() {
-  downloadCsv('gymos-member-import.csv', 'full_name,phone,email\r\n');
+  downloadCsv('gymos-member-import.csv', 'full_name,phone,email,plan,plan_end,due_rupees\r\n');
 }
 
 export async function exportMembers(filters: { q: string; membership: string }) {

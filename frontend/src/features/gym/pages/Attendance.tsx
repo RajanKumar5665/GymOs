@@ -40,8 +40,8 @@ export function AttendancePage() {
         subtitle={`${allowed} check-in(s) · ${rows.length - allowed} denied`}
         actions={<Input type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} />}
       />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="min-w-0 space-y-4 xl:col-span-2">
           <Card title="Gym visits">
             {list.error ? (
               <ErrorBox error={list.error} />

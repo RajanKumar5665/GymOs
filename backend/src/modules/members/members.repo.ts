@@ -141,12 +141,14 @@ export const membersRepo = {
       status?: 'ACTIVE' | 'PENDING_APPROVAL';
       userId?: string | null;
       createdBy?: string | null;
+      referredByMemberId?: string | null;
     },
   ) {
     return db.one<{ id: string }>(
       sql`INSERT INTO gym.members (tenant_id, member_code, home_branch_id, full_name, phone, email, gender, date_of_birth,
-                                   source, tags, emergency_contact, notes, status, user_id, created_by)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id`,
+                                   source, tags, emergency_contact, notes, status, user_id, created_by,
+                                   referred_by_member_id)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING id`,
       [
         tenantId,
         m.memberCode,
@@ -163,6 +165,7 @@ export const membersRepo = {
         m.status ?? 'ACTIVE',
         m.userId ?? null,
         m.createdBy ?? null,
+        m.referredByMemberId ?? null,
       ],
     );
   },

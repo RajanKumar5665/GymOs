@@ -4,13 +4,14 @@
  */
 import type { CreateTenantInput, TenantDetail, TenantOnboardingInput } from '@gymos/shared';
 import { config } from '../../config';
-import { initializeTenant, isUniqueViolation, vendorDb, withVendor, withTenant } from '../../db/sql';
+import { initializeTenant, isUniqueViolation, platformDb, vendorDb, withVendor, withTenant } from '../../db/sql';
 import { queueRepo } from '../../jobs/queue.repo';
 import type { VendorCtx } from '../../lib/context';
 import { randomCode, randomToken } from '../../lib/crypto';
 import { addDays, todayInTenant } from '../../lib/dates';
 import { AppError, notFound } from '../../lib/errors';
 import { audit } from '../platform/audit.repo';
+import { findInvitee } from '../auth/invitee';
 import { entitlements } from '../platform/entitlements.repo';
 import { tenantLookup } from '../platform/tenant-lookup.repo';
 import { staffService } from '../staff/staff.service';
@@ -199,7 +200,9 @@ export const vendorService = {
       await vendorRepo.lockTenant(db.control ?? db, id);
       const owner = await vendorRepo.firstOwner(db.control ?? db, id);
       if (config.isProd && !owner.phone)
-        throw new AppError('VALIDATION_FAILED', 'Add the owner WhatsApp number before inviting');
+        throw new AppError('VALIDATION_FAILED', 'Add the owner mobile number before inviting');
+      // Surface a mobile number clash here, where the operator can still correct it.
+      await findInvitee(platformDb(), { ...owner, roleKey: 'OWNER' });
       const created = await staffService.createInvitation(
         db,
         id,

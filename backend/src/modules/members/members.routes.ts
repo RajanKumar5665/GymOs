@@ -4,6 +4,7 @@ import { tenantCtx } from '../../lib/context';
 import { created, ok, p, q, validate } from '../../lib/http';
 import { requireModule, requirePermission, requireStaff } from '../../middleware/auth';
 import { masterListsService } from '../master-lists/master-lists.service';
+import { importMembers } from './member-import.service';
 import { membersService } from './members.service';
 
 type Id = { id: string };
@@ -52,7 +53,7 @@ membersRouter.post(
   requirePermission('data.import'),
   validate({ body: MemberImportInput }),
   async (req, res) => {
-    created(res, await membersService.importMembers(tenantCtx(req), req.body));
+    created(res, await importMembers(tenantCtx(req), req.body));
   },
 );
 membersRouter.get('/:id', requirePermission('members.read'), validate({ params: IdParam }), controller.get);

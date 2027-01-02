@@ -1,4 +1,4 @@
-import type { ClassInput } from '@gymos/shared';
+import type { ClassAttendance, ClassInput } from '@gymos/shared';
 import { withTenant } from '../../db/sql';
 import { branchScope, type TenantCtx } from '../../lib/context';
 import { AppError, notFound } from '../../lib/errors';
@@ -14,10 +14,26 @@ export const classesService = {
       return repo.roster(db, ctx.tenantId, id);
     });
   },
-  list(ctx: TenantCtx) {
+  list(ctx: TenantCtx, past = false) {
     return withTenant(ctx, (db) =>
-      repo.list(db, ctx.tenantId, ctx.kind === 'STAFF' ? branchScope(ctx) : null, ctx.memberId),
+      repo.list(db, ctx.tenantId, ctx.kind === 'STAFF' ? branchScope(ctx) : null, ctx.memberId, past),
     );
+  },
+  mark(ctx: TenantCtx, id: string, memberId: string, attendance: ClassAttendance | null) {
+    return withTenant(ctx, async (db) => {
+      const item = await repo.lock(db, ctx.tenantId, id);
+      if (!item || (!ctx.allBranches && !ctx.branchIds.includes(item.branchId))) throw notFound('Class');
+      if (item.cancelled) throw new AppError('CONFLICT', 'This class was cancelled');
+      if (!item.markable) throw new AppError('CONFLICT', 'Attendance opens 30 minutes before the class starts');
+      if (!(await repo.mark(db, ctx.tenantId, id, memberId, attendance))) throw notFound('Confirmed booking');
+      await audit(db, ctx.actor, {
+        tenantId: ctx.tenantId,
+        action: 'class.attendance',
+        entityType: 'class',
+        entityId: id,
+        after: { memberId, attendance },
+      });
+    });
   },
   create(ctx: TenantCtx, input: ClassInput) {
     return withTenant(ctx, async (db) => {
@@ -78,6 +94,8 @@ export const classesService = {
       const item = await repo.lock(db, ctx.tenantId, id);
       if (!item) throw notFound('Class');
       if (!item.open) throw new AppError('CONFLICT', 'Reservations for this class are closed');
+      const booking = await repo.booking(db, ctx.tenantId, id, memberId);
+      if (booking?.attendance) throw new AppError('CONFLICT', 'You are already checked in to this class');
       const removed = await repo.removeBooking(db, ctx.tenantId, id, memberId);
       if (!removed) return;
       const promoted = removed.status === 'BOOKED' ? await repo.promote(db, ctx.tenantId, id) : null;

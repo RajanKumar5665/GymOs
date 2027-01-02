@@ -100,6 +100,12 @@ export const authRepo = {
       [id],
     );
   },
+  async addPhone(db: Db, id: string, phone: string) {
+    await db.exec(
+      sql`UPDATE platform.identities SET phone = $2, phone_verified_at = now() WHERE id = $1 AND phone IS NULL`,
+      [id, phone],
+    );
+  },
   async completeIdentity(
     db: Db,
     id: string,

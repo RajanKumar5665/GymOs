@@ -1,17 +1,19 @@
-﻿import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { api, errorMessage, session } from '../../../lib/api';
-import { Button, Card, ErrorBox, Field, Input, Loading } from '../../../components/ui';
+import { Button, ErrorBox, Field, Loading, PasswordInput } from '../../../components/ui';
+import { AuthCard } from '../AuthCard';
 
 interface Preview {
   gymName: string;
-  email: string;
+  mobile: string | null;
   fullName: string;
   role: string;
   hasAccount: boolean;
 }
 
+/** Invitation link: choose a password, then sign in with the invited mobile number. */
 export function AcceptInvite({ fromHash = false, inAdmin = false }: { fromHash?: boolean; inAdmin?: boolean }) {
   const navigate = useNavigate();
   const route = useParams();
@@ -22,107 +24,100 @@ export function AcceptInvite({ fromHash = false, inAdmin = false }: { fromHash?:
     enabled: Boolean(token),
     retry: false,
   });
-  const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [accept, setAccept] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  if (!token)
-    return (
-      <main className="p-6">
-        Open the complete invitation sent by your gym, including the invitation code in the link.
-      </main>
-    );
-  if (preview.isLoading) return <Loading />;
-  if (preview.error) {
-    return (
-      <main className="flex min-h-screen items-center justify-center p-4">
-        <Card className="max-w-sm text-center">
-          <p className="text-3xl">⛔</p>
-          <p className="mt-2 font-semibold">Invitation unavailable</p>
-          <p className="mt-1 text-sm text-slate-500">{errorMessage(preview.error)}</p>
-        </Card>
-      </main>
-    );
-  }
-  const p = preview.data!;
-  const name = fullName || p.fullName;
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!p.hasAccount && password !== confirm) return setError('Passwords do not match');
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await api.post<{ accessToken: string }>('/admin/auth/set-password', {
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!preview.data?.hasAccount && password !== confirm) throw new Error('Passwords do not match');
+      const result = await api.post<{ mobile: string | null }>('/admin/auth/set-password', {
         token,
-        fullName: name,
         password,
         acceptTerms: accept,
       });
-      session.set(result.accessToken);
-      navigate(inAdmin ? '/' : '/admin', { replace: true });
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
+      // Someone else may still be signed in to this gym on a shared computer.
+      await api.post('/admin/auth/sign-out').catch(() => undefined);
+      session.set(null);
+      return result;
+    },
+    onSuccess: ({ mobile }) =>
+      navigate(inAdmin ? '/' : '/admin', { replace: true, state: { mobile, passwordSet: true } }),
+  });
+
+  if (!token) return <AuthCard title="Link incomplete" subtitle="Copy the whole invitation link and open it again." />;
+  if (preview.isLoading) return <Loading />;
+  if (preview.error || !preview.data)
+    return <AuthCard title="Invitation unavailable" subtitle={errorMessage(preview.error)} />;
+  const p = preview.data;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-50 to-slate-100 p-4">
-      <Card className="w-full max-w-md">
-        <h1 className="text-lg font-semibold">
-          {p.hasAccount ? `Join ${p.gymName} on GymOS` : 'Set up your GymOS account'}
-        </h1>
-        <p className="mb-4 text-sm text-slate-500">
-          You were invited as <b>{p.role}</b> ({p.email}).
-        </p>
-        <p className="mb-4 text-sm text-slate-600">
-          {p.hasAccount
-            ? 'Enter your existing GymOS password to accept this invitation.'
-            : 'Create and confirm a password below. You’ll be signed in and taken to the gym dashboard after setup.'}
-        </p>
-        <form onSubmit={submit} className="space-y-3">
-          <Field label="Your name">
-            <Input value={name} onChange={(e) => setFullName(e.target.value)} required minLength={2} />
-          </Field>
+    <AuthCard
+      title={p.hasAccount ? `Join ${p.gymName}` : 'Create your password'}
+      subtitle={
+        <>
+          {p.fullName}, {p.role} at {p.gymName}.
+          {p.mobile && (
+            <>
+              {' '}
+              You will sign in with mobile number <b className="whitespace-nowrap text-foreground">{p.mobile}</b>.
+            </>
+          )}
+        </>
+      }
+    >
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <Field
+          label={p.hasAccount ? 'Your existing GymOS password' : 'New password'}
+          hint={p.hasAccount ? 'This mobile number or email already has a GymOS account.' : 'At least 10 characters'}
+        >
+          <PasswordInput
+            autoFocus
+            autoComplete={p.hasAccount ? 'current-password' : 'new-password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={p.hasAccount ? 1 : 10}
+            maxLength={200}
+          />
+        </Field>
+        {!p.hasAccount && (
           <Field
-            label={p.hasAccount ? 'Your existing GymOS password' : 'Create a password'}
-            hint={p.hasAccount ? undefined : 'At least 10 characters'}
+            label="Confirm password"
+            error={
+              confirm && confirm.length >= password.length && confirm !== password
+                ? 'Passwords do not match'
+                : undefined
+            }
           >
-            <Input
-              type="password"
-              autoComplete={p.hasAccount ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+            <PasswordInput
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
               required
-              minLength={p.hasAccount ? 1 : 10}
             />
           </Field>
-          {!p.hasAccount && (
-            <Field label="Confirm password">
-              <Input
-                type="password"
-                autoComplete="new-password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                required
-              />
-            </Field>
-          )}
-          <label className="flex items-start gap-2 text-sm text-slate-600">
-            <input type="checkbox" className="mt-1" checked={accept} onChange={(e) => setAccept(e.target.checked)} />I
-            accept the GymOS Terms of Service and Privacy Policy (DPDP Act 2023).
-          </label>
-          {error && <ErrorBox error={error} />}
-          <Button type="submit" loading={busy} disabled={!accept} className="w-full">
-            {p.hasAccount ? 'Accept and open dashboard' : 'Set password and open dashboard'}
-          </Button>
-        </form>
-      </Card>
-    </main>
+        )}
+        <label className="flex items-start gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            required
+            className="mt-0.5"
+            checked={accept}
+            onChange={(e) => setAccept(e.target.checked)}
+          />
+          I accept the GymOS Terms of Service and Privacy Policy (DPDP Act 2023).
+        </label>
+        {save.error && <ErrorBox error={errorMessage(save.error)} />}
+        <Button type="submit" size="lg" loading={save.isPending} className="w-full">
+          {p.hasAccount ? 'Join and go to sign in' : 'Save password'}
+        </Button>
+      </form>
+    </AuthCard>
   );
 }

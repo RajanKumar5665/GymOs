@@ -20,6 +20,7 @@ import { entitlements } from '../platform/entitlements.repo';
 import { tenantLookup, USABLE_STATUSES, type TenantInfo } from '../platform/tenant-lookup.repo';
 import { userContextRepo } from '../platform/user-context.repo';
 import { staffService } from '../staff/staff.service';
+import { findInvitee } from './invitee';
 import { authRepo, type MembershipRef, type SessionRow } from './auth.repo';
 
 const OTP_TTL_SECONDS = 300;
@@ -96,33 +97,35 @@ function assertNotLocked(row: { lockedUntil: Date | null; status?: string }) {
 
 async function invitedIdentity(
   db: Db,
-  inv: { email: string; phone: string | null },
-  input: { fullName: string; password: string },
+  inv: { email: string; phone: string | null; fullName: string; roleKey: string },
+  input: { fullName?: string | undefined; password: string },
 ) {
-  const identity = await authRepo.findIdentityByEmail(db, inv.email);
-  if (identity?.passwordHash) {
+  const fullName = input.fullName ?? inv.fullName;
+  const identity = await findInvitee(db, inv);
+  if (!identity) {
+    return authRepo.createIdentity(db, {
+      email: inv.email,
+      phone: inv.phone,
+      fullName,
+      passwordHash: await hashPassword(input.password),
+      phoneVerified: Boolean(inv.phone),
+    });
+  }
+  if (identity.passwordHash) {
     if (!(await verifyPassword(identity.passwordHash, input.password))) {
       throw new AppError('INVALID_CREDENTIALS', 'You already have a GymOS account – enter your existing password');
     }
-    return identity;
-  }
-  if (identity) {
+    if (identity.phone || !inv.phone) return identity;
+    await authRepo.addPhone(db, identity.id, inv.phone);
+  } else {
     await authRepo.completeIdentity(db, identity.id, {
       email: inv.email,
       passwordHash: await hashPassword(input.password),
-      fullName: input.fullName,
+      fullName,
       phone: inv.phone,
     });
-    return identity;
   }
-  const phoneOwner = inv.phone ? await authRepo.findIdentityByPhone(db, inv.phone) : null;
-  return authRepo.createIdentity(db, {
-    email: inv.email,
-    phone: phoneOwner ? null : inv.phone,
-    fullName: input.fullName,
-    passwordHash: await hashPassword(input.password),
-    phoneVerified: Boolean(inv.phone && !phoneOwner),
-  });
+  return { ...identity, phone: identity.phone ?? inv.phone };
 }
 
 // ───────────────────────── service ─────────────────────────
@@ -200,12 +203,12 @@ export const authService = {
       : authRepo.findIdentityByEmail(platformDb(), email));
     if (!identity) {
       await burnPasswordTime(password);
-      throw new AppError('INVALID_CREDENTIALS', 'Incorrect email or password');
+      throw new AppError('INVALID_CREDENTIALS', 'Incorrect mobile number or password');
     }
     assertNotLocked(identity);
     if (!(await verifyPassword(identity.passwordHash, password))) {
       await withPlatform((db) => authRepo.recordFailedLogin(db, identity.id, 10, 15));
-      throw new AppError('INVALID_CREDENTIALS', 'Incorrect email or password');
+      throw new AppError('INVALID_CREDENTIALS', 'Incorrect mobile number or password');
     }
     return withPlatform(async (db) => {
       await authRepo.resetFailedLogins(db, identity.id);
@@ -363,23 +366,54 @@ export const authService = {
     if (inv.expiresAt < new Date())
       throw new AppError('INVITATION_EXPIRED', 'This invitation has expired. Ask for a new one.');
     const tenant = await tenantLookup.byId(inv.tenantId);
-    const existing = await authRepo.findIdentityByEmail(platformDb(), inv.email);
+    const existing = await findInvitee(platformDb(), inv);
+    const mobile = existing?.phone ?? inv.phone;
     return {
       gymName: tenant?.name ?? '',
       gymSlug: tenant?.slug ?? '',
       email: inv.email.replace(/^(.{2}).*(@.*)$/, '$1***$2'),
+      mobile: mobile ? mobile.slice(-4).padStart(10, '•') : null,
       fullName: inv.fullName,
       role: ROLE_LABELS[inv.roleKey as SystemRole] ?? inv.roleKey,
       hasAccount: !!existing?.passwordHash,
     };
   },
 
-  async acceptInvitation(
+  /** Accept and sign in straight away. */
+  acceptInvitation(
     token: string,
     input: { fullName: string; password: string },
     meta: RequestMeta,
     hostTenantId?: string,
   ): Promise<IssuedSession> {
+    return this.redeemInvitation(token, input, meta, hostTenantId, async (db, identity, membership) => {
+      const control = db.control ?? db;
+      const tokens = await issueIdentitySession(db, identity.id, membership, meta);
+      const memberships = await authRepo.identityMemberships(control, identity.id);
+      return { tokens, tenants: await tenantRefs(control, memberships), selectedTenantId: membership.tenantId };
+    });
+  },
+
+  /** Accept from the staff website: no session, the person signs in next with this mobile number. */
+  setInvitedPassword(
+    token: string,
+    input: { fullName?: string | undefined; password: string },
+    meta: RequestMeta,
+    hostTenantId: string,
+  ) {
+    return this.redeemInvitation(token, input, meta, hostTenantId, async (_db, identity) => ({
+      passwordSet: true,
+      mobile: identity.phone,
+    }));
+  },
+
+  async redeemInvitation<T>(
+    token: string,
+    input: { fullName?: string | undefined; password: string },
+    meta: RequestMeta,
+    hostTenantId: string | undefined,
+    finish: (db: Db, identity: { id: string; phone: string | null }, membership: MembershipRef) => Promise<T>,
+  ): Promise<T> {
     const hash = sha256(token);
     const peek = await authRepo.findInvitationByHash(platformDb(), hash);
     if (!peek || !hostTenantId || peek.tenantId !== hostTenantId)
@@ -424,9 +458,7 @@ export const authService = {
 
       const membership: MembershipRef = { tenantId: inv.tenantId, userId: user.id, kind: 'STAFF', status: 'ACTIVE' };
       await this.publishMembership(db, identity.id, membership);
-      const tokens = await issueIdentitySession(db, identity.id, membership, meta);
-      const memberships = await authRepo.identityMemberships(control, identity.id);
-      return { tokens, tenants: await tenantRefs(control, memberships), selectedTenantId: inv.tenantId };
+      return finish(db, identity, membership);
     });
   },
 

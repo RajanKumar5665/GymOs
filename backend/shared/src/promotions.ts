@@ -26,3 +26,15 @@ export interface MembershipCoupon extends CouponInput {
   active: boolean;
   redeemed: number;
 }
+
+export const ReferralSettingsInput = z.strictObject({ bonusDays: z.number().int().min(0).max(90) });
+export interface Referral {
+  memberId: string;
+  memberName: string;
+  joinedAt: string;
+  referrerId: string;
+  referrerName: string;
+  bonusDays: number | null;
+  awardedAt: string | null;
+  state: 'WAITING_PAYMENT' | 'REFERRER_INACTIVE' | 'READY' | 'AWARDED';
+}

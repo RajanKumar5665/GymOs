@@ -2,7 +2,7 @@
  * Assign / renew / freeze / unfreeze / cancel memberships.
  * Every write recomputes statuses for the member so status is never stale after a change.
  */
-import type { AssignMembershipInput, InvoiceDetail, Membership } from '@gymos/shared';
+import type { AssignMembershipInput, InvoiceDetail, Membership, MembershipPlan } from '@gymos/shared';
 import { withTenant, type Db } from '../../db/sql';
 import { queueRepo } from '../../jobs/queue.repo';
 import type { TenantCtx } from '../../lib/context';
@@ -16,11 +16,22 @@ import { audit } from '../platform/audit.repo';
 import { plansService } from '../plans/plans.service';
 import { promotionsService } from '../promotions/promotions.service';
 import { settingsRepo } from '../settings/settings.repo';
-import { membershipsRepo, type LockedMembership } from './memberships.repo';
+import { membershipsRepo, type LockedMembership, type PlanSnapshot } from './memberships.repo';
 
 export interface AssignResult {
   membership: Membership;
   invoice: InvoiceDetail;
+}
+
+function snapshot(plan: MembershipPlan): PlanSnapshot {
+  return {
+    name: plan.name,
+    durationDays: plan.durationDays,
+    pricePaise: plan.pricePaise,
+    gstRateBp: plan.gstRateBp,
+    maxFreezeDays: plan.maxFreezeDays,
+    maxFreezes: plan.maxFreezes,
+  };
 }
 
 async function lockOrThrow(db: Db, ctx: TenantCtx, id: string): Promise<LockedMembership> {
@@ -138,14 +149,7 @@ export const membershipsService = {
     const { id } = await membershipsRepo.insert(db, ctx.tenantId, {
       memberId,
       planId: plan.id,
-      planSnapshot: {
-        name: plan.name,
-        durationDays: plan.durationDays,
-        pricePaise: plan.pricePaise,
-        gstRateBp: plan.gstRateBp,
-        maxFreezeDays: plan.maxFreezeDays,
-        maxFreezes: plan.maxFreezes,
-      },
+      planSnapshot: snapshot(plan),
       startDate,
       endDate,
       status: startDate > today ? 'UPCOMING' : 'ACTIVE',
@@ -181,6 +185,41 @@ export const membershipsService = {
 
   assign(ctx: TenantCtx, memberId: string, input: AssignMembershipInput, idempotencyKey: string | null) {
     return withTenant(ctx, (db) => this.assignIn(db, ctx, memberId, input, idempotencyKey));
+  },
+
+  /** A membership sold in the gym's previous system: no new invoice and no message to the member. */
+  async importIn(db: Db, ctx: TenantCtx, memberId: string, plan: MembershipPlan, endDate: string) {
+    const today = todayInTenant(ctx.timezone);
+    const planned = addDays(endDate, 1 - plan.durationDays);
+    // A date beyond one plan length means time was added earlier; the membership is still running today.
+    const startDate = planned > today ? today : planned;
+    const { id } = await membershipsRepo.insert(db, ctx.tenantId, {
+      memberId,
+      planId: plan.id,
+      planSnapshot: snapshot(plan),
+      startDate,
+      endDate,
+      status: endDate < today ? 'EXPIRED' : 'ACTIVE',
+      invoiceId: null,
+      renewedFromId: null,
+      createdBy: ctx.userId,
+    });
+    await audit(db, ctx.actor, {
+      tenantId: ctx.tenantId,
+      action: 'membership.import',
+      entityType: 'membership',
+      entityId: id,
+      after: { planId: plan.id, startDate, endDate },
+    });
+  },
+
+  /** Add days to the last running membership, so no later renewal can overlap. Null when none is running. */
+  async extendLatest(db: Db, ctx: TenantCtx, memberId: string, days: number) {
+    const m = await membershipsRepo.lockLatestRunning(db, ctx.tenantId, memberId, todayInTenant(ctx.timezone));
+    if (!m) return null;
+    const endDate = addDays(m.endDate, days);
+    await membershipsRepo.setEndDate(db, ctx.tenantId, m.id, endDate);
+    return { id: m.id, previousEnd: m.endDate, endDate };
   },
 
   freeze(ctx: TenantCtx, id: string, input: { startDate: string; days: number; reason?: string }) {

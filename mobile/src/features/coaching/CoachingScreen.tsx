@@ -8,6 +8,7 @@ import type {
   WorkoutJournalEntry,
   WorkoutJournalInput,
 } from '../../../../backend/shared/src/coaching';
+import type { MemberTrainingBooking } from '../../../../backend/shared/src/engagement';
 import { request } from '../../api';
 import { Action, Input, Panel, ResourceError } from '../../components/MemberUi';
 import { styles } from '../../design/theme';
@@ -70,10 +71,35 @@ export function TodaysWorkout({ onOpen }: { onOpen: () => void }) {
 
 function TrainingPlans({ path }: { path: string }) {
   const plans = useResource<CoachingPlan[]>(path);
+  const sessions = useResource<MemberTrainingBooking[]>('/me/training');
   if (plans.error) return <ResourceError error={plans.error} retry={plans.reload} />;
   if (!plans.data) return <ActivityIndicator />;
   return (
     <>
+      {sessions.error ? (
+        <ResourceError error={sessions.error} retry={sessions.reload} />
+      ) : (
+        !!sessions.data?.length && (
+          <Panel title="Upcoming sessions">
+            {sessions.data.map((item) => (
+              <View key={item.id}>
+                <Text style={styles.tabText}>
+                  {new Date(item.startsAt).toLocaleString('en-IN', {
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'short',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                  })}
+                </Text>
+                <Text style={styles.subtitle}>
+                  {item.trainerName} · {item.planName}
+                </Text>
+              </View>
+            ))}
+          </Panel>
+        )
+      )}
       {!plans.data.length && (
         <Panel title="No training packs">
           <Text>Your gym can assign a training pack.</Text>
@@ -93,7 +119,13 @@ function TrainingPlans({ path }: { path: string }) {
             </Panel>
           ),
       )}
-      <Action title="Refresh training packs" onPress={plans.reload} />
+      <Action
+        title="Refresh training"
+        onPress={() => {
+          plans.reload();
+          sessions.reload();
+        }}
+      />
     </>
   );
 }

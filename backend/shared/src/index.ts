@@ -5,6 +5,7 @@ export * from './money';
 export * from './schemas';
 export * from './operations';
 export * from './coaching';
+export * from './engagement';
 export type * from './insights';
 export * from './commerce';
 export * from './promotions';

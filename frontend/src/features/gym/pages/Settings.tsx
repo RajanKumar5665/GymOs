@@ -41,7 +41,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" subtitle={`Gym code for the member app: ${me.tenant!.gymCode}`} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
         <GymSettings />
         {has('automations') && <Automations />}
       </div>

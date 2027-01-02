@@ -1,4 +1,4 @@
-import type { Member, MemberCreateInput, MemberImportInput } from '@gymos/shared';
+import type { Member, MemberCreateInput } from '@gymos/shared';
 import { isUniqueViolation, withTenant, type Db } from '../../db/sql';
 import { branchScope, type TenantCtx } from '../../lib/context';
 import { todayInTenant } from '../../lib/dates';
@@ -95,25 +95,10 @@ export const membersService = {
   create(ctx: TenantCtx, input: MemberCreateInput) {
     return withTenant(ctx, async (db) => {
       const branch = await branchesService.resolveBranch(db, ctx, input.homeBranchId);
+      // Also rejects ids from another gym or branch.
+      if (input.referredByMemberId) await this.getIn(db, ctx, input.referredByMemberId);
       const { id } = await this.createIn(db, ctx, { ...input, homeBranchId: branch.id });
       return this.getIn(db, ctx, id);
-    });
-  },
-
-  importMembers(ctx: TenantCtx, input: MemberImportInput) {
-    return withTenant(ctx, async (db) => {
-      const branch = await branchesService.resolveBranch(db, ctx, input.homeBranchId);
-      for (const [index, member] of input.members.entries()) {
-        try {
-          await this.createIn(db, ctx, { ...member, source: 'IMPORT', tags: [], homeBranchId: branch.id });
-        } catch (error) {
-          if (error instanceof AppError) {
-            throw new AppError(error.code, `Member ${index + 1}: ${error.message}`);
-          }
-          throw error;
-        }
-      }
-      return { imported: input.members.length };
     });
   },
 

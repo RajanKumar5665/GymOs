@@ -165,9 +165,7 @@ function Metric({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</p>
-        <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums wrap-anywhere">
-          {value}
-        </p>
+        <p className="mt-0.5 text-xl font-extrabold tracking-tight text-slate-900 tabular-nums">{value}</p>
         {hint && <p className="mt-0.5 text-xs font-medium text-slate-500">{hint}</p>}
       </div>
       {to && <LuArrowUpRight aria-hidden className="size-4 shrink-0 self-start text-slate-400" />}

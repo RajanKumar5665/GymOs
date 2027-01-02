@@ -12,8 +12,6 @@ import {
   LuContactRound,
   LuCreditCard,
   LuDumbbell,
-  LuEye,
-  LuEyeOff,
   LuFileChartColumn,
   LuLayoutDashboard,
   LuList,
@@ -30,6 +28,9 @@ import {
   LuShoppingCart,
   LuTarget,
   LuTicketPercent,
+  LuTrophy,
+  LuGift,
+  LuHandshake,
   LuUserRound,
   LuUserRoundCheck,
   LuUsersRound,
@@ -37,7 +38,19 @@ import {
 } from 'react-icons/lu';
 import { gymPath, portalPath } from '../../lib/gym-path';
 import { api, errorMessage, session, tryRefresh } from '../../lib/api';
-import { Badge, Button, Card, cx, ErrorBox, Field, Input, Loading } from '../../components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  cx,
+  ErrorBox,
+  Field,
+  Loading,
+  MobileInput,
+  PasswordInput,
+  tenDigits,
+} from '../../components/ui';
+import { AuthCard } from './AuthCard';
 import KioskScreen from '../kiosk/KioskScreen';
 import { AcceptInvite } from './pages/Invite';
 import { Dashboard } from './pages/Dashboard';
@@ -51,6 +64,8 @@ import { StaffPage } from './pages/Staff';
 import { SettingsPage } from './pages/Settings';
 import { ReportsPage } from './pages/Reports';
 import { ForgotPassword, ResetStaffPassword, StaffAccount } from './pages/StaffAccount';
+import { ChallengesPage, ReferralsPage } from './pages/Growth';
+import { TrainingPage } from './pages/Training';
 import { MasterListsPage } from '../../components/MasterListsPage';
 import { ClassesPage, ExpensesPage, FeedbackPage } from './pages/Operations';
 import { GstRegisterPage, RetentionPage } from './pages/Insights';
@@ -209,6 +224,14 @@ const NAV: {
     group: 'Coaching',
   },
   {
+    to: '/training',
+    label: 'Personal training',
+    icon: LuHandshake,
+    module: 'training',
+    perm: 'coaching.manage',
+    group: 'Coaching',
+  },
+  {
     to: '/workouts',
     label: 'Workouts',
     icon: LuDumbbell,
@@ -302,6 +325,22 @@ const NAV: {
     icon: LuMegaphone,
     module: 'campaigns',
     perm: 'campaigns.manage',
+    group: 'Growth',
+  },
+  {
+    to: '/challenges',
+    label: 'Challenges',
+    icon: LuTrophy,
+    module: 'engagement',
+    perm: 'campaigns.manage',
+    group: 'Growth',
+  },
+  {
+    to: '/referrals',
+    label: 'Referrals',
+    icon: LuGift,
+    module: 'coupons',
+    perm: 'coupons.manage',
     group: 'Growth',
   },
   {
@@ -663,6 +702,30 @@ function Shell() {
               }
             />
             <Route
+              path="/challenges"
+              element={
+                <Gate module="engagement">
+                  <ChallengesPage />
+                </Gate>
+              }
+            />
+            <Route
+              path="/referrals"
+              element={
+                <Gate module="coupons">
+                  <ReferralsPage />
+                </Gate>
+              }
+            />
+            <Route
+              path="/training"
+              element={
+                <Gate module="training">
+                  <TrainingPage />
+                </Gate>
+              }
+            />
+            <Route
               path="/coupons"
               element={
                 <Gate module="coupons">
@@ -711,9 +774,9 @@ function Gate({ module, children }: { module: ModuleKey; children: ReactNode }) 
 }
 
 function StaffLogin({ slug, onLogin }: { slug: string; onLogin: () => Promise<void> }) {
-  const [email, setEmail] = useState('');
+  const invited = useLocation().state as { mobile?: string | null; passwordSet?: boolean } | null;
+  const [mobile, setMobile] = useState(tenDigits(invited?.mobile ?? ''));
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -722,10 +785,8 @@ function StaffLogin({ slug, onLogin }: { slug: string; onLogin: () => Promise<vo
     setBusy(true);
     setError(null);
     try {
-      const r = await api.post<{ accessToken: string }>('/admin/auth/sign-in', {
-        email,
-        password,
-      });
+      // The API field is named email for older clients and also accepts a mobile number.
+      const r = await api.post<{ accessToken: string }>('/admin/auth/sign-in', { email: mobile, password });
       session.set(r.accessToken);
       await onLogin();
     } catch (err) {
@@ -736,61 +797,38 @@ function StaffLogin({ slug, onLogin }: { slug: string; onLogin: () => Promise<vo
   }
 
   return (
-    <main className="gym-login flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-md border-t-4 border-t-[#D8FF3A] shadow-2xl">
-        <div className="mb-5 flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-2xl bg-[#1D1E25] text-[#D8FF3A]">
-            <LuDumbbell aria-hidden className="size-5" />
-          </span>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-brand-600">GymOS Staff Console</p>
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-900">Sign in to {slug}</h1>
-          </div>
+    <AuthCard title={`Sign in to ${slug}`} subtitle="Use your mobile number and password.">
+      <form onSubmit={submit} className="space-y-4">
+        {invited?.passwordSet && (
+          <p role="status" className="rounded-md bg-accent px-3 py-2 text-sm">
+            Your account is ready. Sign in to continue.
+          </p>
+        )}
+        <Field label="Mobile number">
+          <MobileInput autoFocus={!mobile} autoComplete="username" value={mobile} onChange={setMobile} required />
+        </Field>
+        <Field label="Password">
+          <PasswordInput
+            autoFocus={Boolean(mobile)}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </Field>
+        {error && <ErrorBox error={error} />}
+        <Button type="submit" size="lg" loading={busy} className="w-full">
+          Sign in
+        </Button>
+        <div className="flex items-center justify-between text-sm">
+          <a href={gymPath + '/admin/forgot-password'} className="text-primary hover:underline">
+            Forgot password?
+          </a>
+          <a href={gymPath ? gymPath + '/' : '/member-app/'} className="text-muted-foreground hover:underline">
+            Member portal
+          </a>
         </div>
-        <form onSubmit={submit} className="space-y-4">
-          <Field label="Mobile number or email">
-            <Input
-              autoComplete="username"
-              placeholder="owner@gym.in or 9876543210"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </Field>
-          <Field label="Password">
-            <div className="relative">
-              <Input
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                className="pr-10"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <button
-                type="button"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                {showPassword ? <LuEyeOff className="size-4" /> : <LuEye className="size-4" />}
-              </button>
-            </div>
-          </Field>
-          {error && <ErrorBox error={error} />}
-          <Button type="submit" size="lg" loading={busy} className="w-full">
-            Sign in
-          </Button>
-          <div className="flex items-center justify-between pt-1 text-xs font-semibold">
-            <a href={gymPath + '/admin/forgot-password'} className="text-brand-700 hover:underline">
-              Forgot password?
-            </a>
-            <a href={gymPath ? gymPath + '/' : '/member-app/'} className="text-slate-600 hover:text-slate-900 hover:underline">
-              Open member portal →
-            </a>
-          </div>
-        </form>
-      </Card>
-    </main>
+      </form>
+    </AuthCard>
   );
 }

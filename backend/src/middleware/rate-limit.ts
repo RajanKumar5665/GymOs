@@ -13,6 +13,12 @@ export const apiLimiter = rateLimit({ ...common, windowMs: 60_000, limit: 600 })
 /** Login / OTP verify: 20 per 15 min per IP. */
 export const authLimiter = rateLimit({ ...common, windowMs: 15 * 60_000, limit: 20 });
 
+/**
+ * Session refresh runs on every page load and a whole gym shares one IP, so it must not use up the sign-in limit.
+ * Refresh tokens are long random values, so this does not help anyone guess one.
+ */
+export const refreshLimiter = rateLimit({ ...common, windowMs: 15 * 60_000, limit: 600 });
+
 /** OTP sending is expensive and abusable: 10 per hour per IP (per-phone limit lives in the service). */
 export const otpSendLimiter = rateLimit({ ...common, windowMs: 60 * 60_000, limit: 10 });
 

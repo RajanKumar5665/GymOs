@@ -20,7 +20,15 @@ export interface ClassReservation {
   fullName: string;
   memberCode: string;
   status: BookingState;
+  attendance: ClassAttendance | null;
 }
+export const ClassAttendanceInput = z.strictObject({
+  memberId: uuid,
+  attendance: z.enum(['ATTENDED', 'NO_SHOW']).nullable(),
+});
+export type ClassAttendance = 'ATTENDED' | 'NO_SHOW';
+export const ClassListQuery = z.object({ view: z.enum(['upcoming', 'past']).default('upcoming') });
+export type ClassListQuery = z.infer<typeof ClassListQuery>;
 
 export interface ClassSession {
   id: string;
@@ -33,6 +41,7 @@ export interface ClassSession {
   cancelledAt: string | null;
   bookedCount: number;
   waitlistCount: number;
+  attendedCount: number;
   myBooking: BookingState | null;
 }
 

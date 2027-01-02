@@ -43,11 +43,12 @@ export function StaffPage() {
       <PageHeader title="Staff & roles" actions={<Button onClick={() => setInviting(true)}>+ Invite staff</Button>} />
       {toggle.error && <ErrorBox error={errorMessage(toggle.error)} />}
       <Card title="Team">
-        <Table head={['Name', 'Email', 'Role', 'Branches', 'Status', '']}>
+        <Table head={['Name', 'Mobile', 'Email', 'Role', 'Branches', 'Status', '']}>
           {data.staff.map((s) => (
             <tr key={s.id}>
               <Td className="font-medium">{s.fullName}</Td>
-              <Td>{s.email}</Td>
+              <Td>{s.phone ?? <span className="text-amber-700">No mobile: cannot sign in</span>}</Td>
+              <Td>{s.email ?? '—'}</Td>
               <Td>{s.roleName}</Td>
               <Td>{s.allBranches ? 'All' : 'Assigned'}</Td>
               <Td>

@@ -224,27 +224,38 @@ export const coachingService = {
       });
     });
   },
+  async isBranchTrainer(db: Db, ctx: TenantCtx, branchId: string, trainerId: string) {
+    return (await repo.branchTrainers(db, ctx.tenantId, branchId)).some((trainer) => trainer.id === trainerId);
+  },
+  async lockPack(db: Db, ctx: TenantCtx, member: string, id: string) {
+    const plan = await repo.lock(db, ctx.tenantId, member, 'TRAINING', id);
+    if (!plan || plan.archivedAt || plan.details.kind !== 'TRAINING') throw notFound('Training pack');
+    return { ...plan, totalSessions: plan.details.totalSessions };
+  },
   logTraining(ctx: TenantCtx, member: string, id: string, input: TrainingLogInput) {
     return withTenant(ctx, async (db) => {
       await coachingMember(db, ctx, member);
-      const plan = await repo.lock(db, ctx.tenantId, member, 'TRAINING', id);
-      if (!plan || plan.archivedAt || plan.details.kind !== 'TRAINING') throw notFound('Training pack');
-      if (input.date < plan.startsOn || input.date > plan.endsOn || input.date > todayInTenant(ctx.timezone)) {
-        throw new AppError('VALIDATION_FAILED', 'Use a completed date within the pack period');
-      }
-      const { count } = await repo.sessionCount(db, ctx.tenantId, id);
-      if (count >= plan.details.totalSessions) throw new AppError('CONFLICT', 'All sessions have been used');
-      const log = await repo.log(db, ctx.tenantId, id, ctx.userId, input);
-      if (!log) throw new AppError('CONFLICT', 'A session has already been logged for this date');
-      await audit(db, ctx.actor, {
-        tenantId: ctx.tenantId,
-        action: 'coaching.session.log',
-        entityType: 'coaching_plan',
-        entityId: id,
-        after: { date: input.date },
-      });
-      return log;
+      return this.logTrainingIn(db, ctx, member, id, input);
     });
+  },
+  /** Uses one session of the pack, inside the caller's transaction. */
+  async logTrainingIn(db: Db, ctx: TenantCtx, member: string, id: string, input: TrainingLogInput) {
+    const plan = await this.lockPack(db, ctx, member, id);
+    if (input.date < plan.startsOn || input.date > plan.endsOn || input.date > todayInTenant(ctx.timezone)) {
+      throw new AppError('VALIDATION_FAILED', 'Use a completed date within the pack period');
+    }
+    const { count } = await repo.sessionCount(db, ctx.tenantId, id);
+    if (count >= plan.totalSessions) throw new AppError('CONFLICT', 'All sessions have been used');
+    const log = await repo.log(db, ctx.tenantId, id, ctx.userId, input);
+    if (!log) throw new AppError('CONFLICT', 'A session has already been logged for this date');
+    await audit(db, ctx.actor, {
+      tenantId: ctx.tenantId,
+      action: 'coaching.session.log',
+      entityType: 'coaching_plan',
+      entityId: id,
+      after: { date: input.date },
+    });
+    return log;
   },
   foods(ctx: TenantCtx) {
     return withTenant(ctx, async (db) =>

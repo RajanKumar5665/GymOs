@@ -34,6 +34,8 @@ export function OwnerContact({ tenantId, onSaved }: { tenantId: string; onSaved:
           <span>
             {owner.data.fullName}
             <br />
+            {owner.data.phone ? `Signs in with ${owner.data.phone}` : 'Add a mobile number before inviting'}
+            <br />
             {owner.data.email}
           </span>
           {!owner.data.accepted && (
@@ -67,7 +69,7 @@ export function OwnerContact({ tenantId, onSaved }: { tenantId: string; onSaved:
               onChange={(event) => setDraft({ ...draft, email: event.target.value })}
             />
           </Field>
-          <Field label="Owner WhatsApp number">
+          <Field label="Owner mobile number (used to sign in)">
             <Input
               type="tel"
               required

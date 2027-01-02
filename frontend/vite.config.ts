@@ -9,6 +9,7 @@ import { defineConfig } from 'vite';
 // /api is proxied to Express with the original Host header.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  resolve: { alias: { '@': '/src' } },
   server: {
     port: 5173,
     host: true,

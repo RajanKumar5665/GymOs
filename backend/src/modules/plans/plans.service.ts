@@ -90,6 +90,10 @@ export const plansService = {
     });
   },
 
+  activeIn(db: Db, tenantId: string) {
+    return plansRepo.list(db, tenantId, true);
+  },
+
   async requireActive(db: Db, tenantId: string, id: string) {
     const plan = await plansRepo.get(db, tenantId, id);
     if (!plan) throw notFound('Plan');

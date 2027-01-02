@@ -231,7 +231,7 @@ export function CreateTenantPage() {
             <Field label="Owner email" error={err.ownerEmail?.message}>
               <Input type="email" {...form.register('ownerEmail')} />
             </Field>
-            <Field label="Owner WhatsApp number" error={err.ownerPhone?.message}>
+            <Field label="Owner mobile number (used to sign in)" error={err.ownerPhone?.message}>
               <Input
                 required
                 {...form.register('ownerPhone', { setValueAs: (v) => (v ? v : undefined) })}
@@ -330,6 +330,13 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
       api.put<TenantDetail>(`/platform/tenants/${id}/modules`, { overrides: [o] }),
     onSuccess: refresh,
   });
+  const enablePlanModules = useMutation({
+    mutationFn: (keys: string[]) =>
+      api.put<TenantDetail>(`/platform/tenants/${id}/modules`, {
+        overrides: keys.map((moduleKey) => ({ moduleKey, state: null })),
+      }),
+    onSuccess: refresh,
+  });
   const changePlan = useMutation({
     mutationFn: (planCode: string) => api.put<TenantDetail>(`/vendor/tenants/${id}/subscription`, { planCode }),
     onSuccess: refresh,
@@ -348,6 +355,9 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
 
   if (error) return <ErrorBox error={errorMessage(error)} />;
   if (isLoading || !t) return <Loading />;
+  const offInPlan = t.modules
+    .filter((m) => m.inPlan && m.override === 'DISABLED' && m.releaseState !== 'COMING_SOON')
+    .map((m) => m.key);
   const port = window.location.port ? `:${window.location.port}` : '';
   const hostname = t.domain?.hostname;
   const sharedUrl = sharedGymUrl(t.slug, hostname, t.domain?.kind);
@@ -402,8 +412,7 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
           }}
         />
       )}
-      <DataResidencyPanel key={t.id} tenantId={t.id} canMove={role === 'SUPER_ADMIN' && t.status !== 'ARCHIVED'} />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <Card title="Subscription">
           <dl className="space-y-2 text-sm">
             <Row k="Plan" v={t.planName ?? '—'} />
@@ -517,8 +526,23 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
             </div>
           ))}
         </Card>
-        <Card title="Modules" className="lg:col-span-3">
+        <Card title="Modules" className="lg:col-span-2 xl:col-span-3">
           {setModule.error && <ErrorBox error={errorMessage(setModule.error)} />}
+          {enablePlanModules.error && <ErrorBox error={errorMessage(enablePlanModules.error)} />}
+          {role !== 'FINANCE' && offInPlan.length > 0 && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border bg-accent p-3 text-sm">
+              <span>
+                {offInPlan.length} modules in this gym’s plan are switched off, so its staff cannot see them.
+              </span>
+              <Button
+                size="sm"
+                loading={enablePlanModules.isPending}
+                onClick={() => enablePlanModules.mutate(offInPlan)}
+              >
+                Turn on all plan modules
+              </Button>
+            </div>
+          )}
           <p className="mb-3 text-xs text-slate-500">
             Plan decides by default. Override to force a module on or off for this gym – the backend enforces it.
           </p>
@@ -526,17 +550,18 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
             {t.modules.map((m) => (
               <div
                 key={m.key}
-                className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="flex flex-col gap-2 rounded-lg border border-slate-200 p-3 text-sm"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium">{m.name}</p>
                   <p className="text-xs text-slate-500">{m.inPlan ? 'in plan' : 'not in plan'}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="mt-auto flex items-center justify-between gap-2">
                   <StatusBadge status={m.effective} />
                   {role !== 'FINANCE' && m.releaseState !== 'COMING_SOON' && (
                     <Select
-                      className="w-28 py-1 text-xs"
+                      aria-label={m.name + ' access'}
+                      className="w-32"
                       value={m.override ?? ''}
                       onChange={(e) =>
                         setModule.mutate({
@@ -545,7 +570,7 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
                         })
                       }
                     >
-                      <option value="">Plan default</option>
+                      <option value="">By plan</option>
                       <option value="ENABLED">Force on</option>
                       <option value="DISABLED">Force off</option>
                     </Select>
@@ -555,6 +580,10 @@ export function TenantDetailPage({ role }: { role: VendorMe['role'] }) {
             ))}
           </div>
         </Card>
+      </div>
+
+      <div className="mt-4">
+        <DataResidencyPanel key={t.id} tenantId={t.id} canMove={role === 'SUPER_ADMIN' && t.status !== 'ARCHIVED'} />
       </div>
 
       <Modal
